@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 
 from espn_api.basketball import League
 from espn_api.basketball.constant import PRO_TEAM_MAP, STATS_MAP
+from espn_api.requests.espn_requests import ESPNAccessDenied
 
 from .config import Config
 
@@ -97,9 +98,21 @@ def fetch_news(league: League, player_ids: list[int], limit: int = 3) -> dict:
 
 
 def fetch_league_data(cfg: Config) -> tuple[League, dict]:
-    league = League(
-        league_id=cfg.league_id, year=cfg.year, espn_s2=cfg.espn_s2, swid=cfg.swid
-    )
+    try:
+        league = League(
+            league_id=cfg.league_id, year=cfg.year, espn_s2=cfg.espn_s2, swid=cfg.swid
+        )
+    except ESPNAccessDenied as e:
+        missing = [n for n, v in (("ESPN_S2", cfg.espn_s2), ("ESPN_SWID", cfg.swid)) if not v]
+        if missing:
+            raise SystemExit(
+                f"ESPN refused access: this league is private and {' and '.join(missing)} "
+                "is not set. Add it as a repository secret with exactly that name."
+            ) from e
+        raise SystemExit(
+            "ESPN refused the cookies: they may be expired or copied incompletely. "
+            "Copy espn_s2 and SWID again (SWID includes its {curly braces})."
+        ) from e
     my_team = next((t for t in league.teams if t.team_id == cfg.team_id), None)
     if my_team is None:
         ids = ", ".join(f"{t.team_id}={t.team_name}" for t in league.teams)
