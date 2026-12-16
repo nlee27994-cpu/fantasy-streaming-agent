@@ -1,5 +1,5 @@
 # --- Your league ---------------------------------------------------------
-league_id: 123456      # from your league URL: ...?leagueId=123456
+league_id: 455379541   # from your league URL: ...?leagueId=455379541
 year: 2027             # ESPN names the season by the year it ENDS (2026-27 -> 2027)
 team_id: 1             # from your team page URL: ...&teamId=1
 
