@@ -380,10 +380,14 @@ def analyze(data: dict, cfg) -> dict:
         })
         used.add(drop["id"])
 
-    ir_moves = [
+    in_ir = [e["name"] for e in my_eval if e["lineup_slot"] == "IR"]
+    ir_slots = data.get("ir_slots")
+    ir_free = None if ir_slots is None else max(0, ir_slots - len(in_ir))
+    hurt_on_bench = [
         e["name"] for e in my_eval
         if e["injury_status"] in {"OUT", "INJURY_RESERVE"} and e["lineup_slot"] != "IR"
     ]
+    ir_moves = hurt_on_bench if ir_free is None else hurt_on_bench[:ir_free]
     calibration = None
     if data["scoring"]["type"] == "points":
         pairs = [(model.value(blend(p, {"total": 1.0})), p["stats"]["total"]["fpts"])
@@ -412,6 +416,8 @@ def analyze(data: dict, cfg) -> dict:
         "drop_candidates": drop_pool,
         "my_roster": sorted(my_eval, key=lambda e: e["ros_value"], reverse=True),
         "consider_ir": ir_moves,
+        "ir": {"slots": ir_slots, "used_by": in_ir, "free": ir_free,
+               "hurt_outside_ir": hurt_on_bench},
         "injury_report": absences,
         "back_from_injury": returns,
     }

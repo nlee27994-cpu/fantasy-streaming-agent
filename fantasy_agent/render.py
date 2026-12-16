@@ -37,8 +37,13 @@ def render(report: dict, advice: str | None) -> str:
                 for m in report["suggested_moves"]]
     else:
         out.append("- No free agent beats your weakest players this week.")
+    ir = report["ir"]
     if report["consider_ir"]:
-        out.append(f"- Move to IR if you have a slot: {', '.join(report['consider_ir'])}")
+        out.append(f"- Move to IR: {', '.join(report['consider_ir'])}")
+    blocked = [n for n in ir["hurt_outside_ir"] if n not in report["consider_ir"]]
+    if blocked:
+        full = f"IR is full ({', '.join(ir['used_by'])})" if ir["used_by"] else "No IR slot"
+        out.append(f"- {full}, so {', '.join(blocked)} takes a roster spot while out")
     out.append("")
 
     out += ["## Top free agents for this week", _table(report["top_free_agents"][:10]), ""]

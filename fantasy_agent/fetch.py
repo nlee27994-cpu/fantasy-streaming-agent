@@ -97,6 +97,16 @@ def fetch_news(league: League, player_ids: list[int], limit: int = 3) -> dict:
     return news
 
 
+def _ir_slots(league: League) -> int | None:
+    """How many IR slots each team has (lineup slot 13), from league settings."""
+    try:
+        data = league.espn_request.league_get(params={"view": "mSettings"})
+        counts = data["settings"]["rosterSettings"]["lineupSlotCounts"]
+        return int(counts.get("13", 0))
+    except Exception:  # noqa: BLE001 - unknown is fine; the report says so
+        return None
+
+
 def fetch_league_data(cfg: Config) -> tuple[League, dict]:
     try:
         league = League(
@@ -132,6 +142,7 @@ def fetch_league_data(cfg: Config) -> tuple[League, dict]:
         "my_team": {"id": my_team.team_id, "name": my_team.team_name},
         "scoring": _scoring(league),
         "acquisition_limit": league.settings.matchup_acquisition_limit,
+        "ir_slots": _ir_slots(league),
         "schedule": _schedule(league),
         "rostered": rostered,
         "free_agents": free_agents,

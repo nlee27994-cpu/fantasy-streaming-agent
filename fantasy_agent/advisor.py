@@ -37,6 +37,10 @@ How to read the data:
   them all season.
 - news holds ESPN headlines; trust it over stale numbers.
 - acquisition_limit, if set, is the most adds per matchup: don't waste them.
+- ir shows the user's IR slots and who fills them. When IR is full, an
+  injured player outside it holds a roster spot that could go to a streamer
+  or a breakout: weigh whether he is worth stashing, and never tell the user
+  to move someone to a full IR.
 
 Write in Markdown, under 400 words:
 1. **Moves today**: each as "Add X, drop Y", labeled stream or hold, with one

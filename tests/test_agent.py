@@ -218,3 +218,17 @@ def test_protected_names_ignore_suffixes():
     r = analyze(snapshot(), cfg(protected=["bench scrub jr."]))
     assert "Bench Scrub" not in [d["name"] for d in r["drop_candidates"]]
     assert any(p["protected"] for p in r["my_roster"] if p["name"] == "Bench Scrub")
+
+
+def test_full_ir_is_detected():
+    data = snapshot()
+    data["rostered"].append(player(80, "Cade", "DET", ["PG"], line(35, 26), status="OUT",
+                                   fantasy_team="My Team", slot="IR"))
+    data["ir_slots"] = 1
+    r = analyze(data, cfg())
+    assert r["ir"]["used_by"] == ["Cade"] and r["ir"]["free"] == 0
+    assert r["consider_ir"] == []                       # no slot to move Injured Guy into
+    assert r["ir"]["hurt_outside_ir"] == ["Injured Guy"]
+
+    data["ir_slots"] = 2
+    assert analyze(data, cfg())["consider_ir"] == ["Injured Guy"]
