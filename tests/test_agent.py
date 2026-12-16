@@ -232,3 +232,20 @@ def test_full_ir_is_detected():
 
     data["ir_slots"] = 2
     assert analyze(data, cfg())["consider_ir"] == ["Injured Guy"]
+
+
+def test_one_guard_back_one_newly_out_roughly_cancel():
+    """Recent jump came while two guards sat; one returns, another goes out."""
+    data = snapshot()
+    data["schedule"]["MIA"] = ["2026-12-11", "2026-12-13", "2026-12-15"] + data["schedule"]["MIA"]
+    back = player(60, "Guard Back", "MIA", ["SF"], line(30, 18), fantasy_team="Other")
+    del back["stats"]["last_7"]
+    newly_out = player(61, "Guard Out", "MIA", ["SF"], line(30, 18), status="OUT",
+                       fantasy_team="Other")
+    data["rostered"] += [back, newly_out]
+    hot = next(p for p in analyze(data, cfg())["top_free_agents"] if p["name"] == "Hot Hand")
+    m = hot["minutes"]
+    # +14 jump: 9 is the returning guard (gives back); the other 5 is already showing.
+    # New absences project +10 (capped), so +5 is still to come. Old formula: 0.
+    assert m["projected_give_back"] == 9.0 and m["projected_bump"] == 5.0
+    assert hot["plays_today"] is True

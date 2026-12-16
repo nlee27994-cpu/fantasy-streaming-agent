@@ -214,13 +214,16 @@ def minutes_outlook(player: dict, absences: dict, returns: dict, opp: dict) -> d
         reclaimed += r["mpg"] * overlap
         back.append(r)
     give_back = min(already_showing, opp["share_of_vacated"] * reclaimed)
+    # The part of his recent jump that returning teammates explain is about to
+    # vanish, so it must not also count as "already showing" a new absence.
+    bump = max(0.0, expected_bump - (already_showing - give_back))
     return {
         "season_mpg": round(season, 1),
         "last7_mpg": round(last7, 1),
         "trend": round(last7 - season, 1),
         "vacated_minutes": round(vacated, 1),
         "absent_teammates": who,
-        "projected_bump": round(max(0.0, expected_bump - already_showing), 1),
+        "projected_bump": round(bump, 1),
         "returning_teammates": back,
         "projected_give_back": round(give_back, 1),
     }
@@ -306,6 +309,7 @@ def evaluate(player, model, cfg, absences, returns, schedule, start, end) -> dic
     per_game = model.value(scale(stream_line, factor))
     out = player["injury_status"] in OUT_STATUSES
     games = 0 if out else games_between(schedule, player["pro_team"], start, end)
+    plays_today = not out and start.isoformat() in schedule.get(player["pro_team"], [])
     if player["injury_status"] in SHAKY_STATUSES:
         games = max(0, games - 1)  # assume he misses one
     p = {
@@ -319,6 +323,7 @@ def evaluate(player, model, cfg, absences, returns, schedule, start, end) -> dic
         "per_game_value": round(per_game, 2),
         "ros_value": round(model.value(ros_line), 2),
         "games_left": games,
+        "plays_today": plays_today,
         "week_value": round(per_game * games, 2) + 0.0,  # + 0.0 turns -0.0 into 0.0
         "minutes": m,
         "breakout": breakout(player, model, m),
