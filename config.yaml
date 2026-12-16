@@ -8,8 +8,7 @@ team_id: 1             # from your team page URL: ...&teamId=1
 # and optionally DISCORD_WEBHOOK_URL.
 
 # --- Your preferences ----------------------------------------------------
-protected:             # never suggested as drops (Jr./III and punctuation are ignored)
-  - Mikel Brown Jr.
+protected: []          # never suggested as drops, e.g. ["Victor Wembanyama"] (Jr./III ignored)
 punt: []               # categories leagues only: ignore these, e.g. ["FT%", "TO"]
 max_moves: 2           # most pickup/drop pairs to suggest per day
 drop_pool_size: 3      # only your N weakest players (rest of season) can be drops
