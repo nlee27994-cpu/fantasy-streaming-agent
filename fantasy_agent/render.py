@@ -63,4 +63,10 @@ def render(report: dict, advice: str | None) -> str:
                        f"| {_fmt(b['recent_value'])} / {_fmt(b['season_value'])} | {note} |")
     out += ["", "## Your drop candidates (weakest rest of season)",
             _table(report["drop_candidates"]), ""]
+    out += ["## Your roster", _table(report["my_roster"]), ""]
+    for p in report["my_roster"]:
+        notes = [x for x in p["reasons"] if "left this week" not in x]
+        if notes:
+            out.append(f"- **{p['name']}**: " + "; ".join(notes))
+    out.append("")
     return "\n".join(out)
