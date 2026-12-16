@@ -152,3 +152,12 @@ def test_long_term_absence_is_not_counted_twice():
     backup = next(p for p in r["top_free_agents"] if p["name"] == "LAL Backup")
     assert backup["minutes"]["projected_bump"] == 0
     assert any("already in his stats" in x for x in backup["reasons"])
+
+
+def test_player_losing_minutes_gets_no_injury_boost():
+    data = snapshot()
+    data["free_agents"].append(
+        player(301, "Benched Big", "LAL", ["PG"], line(18, 8), last7=line(5, 2)))
+    r = analyze(data, cfg())
+    benched = next(p for p in r["top_free_agents"] if p["name"] == "Benched Big")
+    assert benched["minutes"]["projected_bump"] == 0

@@ -178,6 +178,8 @@ def minutes_outlook(player: dict, absences: dict, opp: dict) -> dict:
             vacated += a["mpg"] * a["weight"] * overlap
         who.append(a)
     expected_bump = min(opp["max_bump"], opp["share_of_vacated"] * vacated)
+    if last7 < season - 4:  # losing minutes: he's outside the rotation, not inheriting it
+        expected_bump = 0.0
     already_showing = max(0.0, last7 - season)
     return {
         "season_mpg": round(season, 1),
@@ -222,7 +224,7 @@ def evaluate(player, model, cfg, absences, schedule, start, end) -> dict | None:
         return None
     m = minutes_outlook(player, absences, cfg.opportunity)
     base_mpg = minutes(stream_line)
-    factor = (base_mpg + m["projected_bump"]) / base_mpg if base_mpg else 1.0
+    factor = min(1.5, (base_mpg + m["projected_bump"]) / base_mpg) if base_mpg else 1.0
     per_game = model.value(scale(stream_line, factor))
     out = player["injury_status"] in OUT_STATUSES
     games = 0 if out else games_between(schedule, player["pro_team"], start, end)
