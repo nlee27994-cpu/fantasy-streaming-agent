@@ -141,7 +141,11 @@ def games_between(schedule: dict, team: str, start: date, end: date) -> int:
 # --- injuries and minutes --------------------------------------------------
 
 def team_absences(players: list[dict], min_mpg: float) -> dict:
-    """NBA team -> rotation players who are out (weight 1) or shaky (weight 0.5)."""
+    """NBA team -> rotation players who are out (weight 1) or shaky (weight 0.5).
+
+    "fresh" means he played in the last 7 days, so his absence is new. A player
+    out longer than that is already missing from his teammates' recent stats,
+    and counting his minutes again would double-count the opportunity."""
     out: dict = {}
     for p in players:
         status = p["injury_status"]
@@ -157,6 +161,7 @@ def team_absences(players: list[dict], min_mpg: float) -> dict:
             "status": status,
             "mpg": round(season_mpg, 1),
             "weight": 1.0 if status in OUT_STATUSES else 0.5,
+            "fresh": (p["stats"].get("last_7") or {}).get("gp", 0) >= 1,
         })
     return out
 
@@ -169,7 +174,8 @@ def minutes_outlook(player: dict, absences: dict, opp: dict) -> dict:
         if a["id"] == player["id"]:
             continue
         overlap = 1.0 if set(a["positions"]) & set(player["positions"]) else 0.5
-        vacated += a["mpg"] * a["weight"] * overlap
+        if a["fresh"]:
+            vacated += a["mpg"] * a["weight"] * overlap
         who.append(a)
     expected_bump = min(opp["max_bump"], opp["share_of_vacated"] * vacated)
     already_showing = max(0.0, last7 - season)
@@ -192,9 +198,14 @@ def _reasons(p: dict) -> list[str]:
         r.append(f"minutes up: {m['last7_mpg']} MPG last 7 days vs {m['season_mpg']} season")
     elif m["trend"] <= -4:
         r.append(f"minutes down: {m['last7_mpg']} MPG last 7 days vs {m['season_mpg']} season")
-    if m["absent_teammates"]:
-        names = ", ".join(f"{a['name']} ({a['status']}, {a['mpg']} MPG)" for a in m["absent_teammates"])
-        r.append(f"teammates missing: {names}")
+    def names(group):
+        return ", ".join(f"{a['name']} ({a['status']}, {a['mpg']} MPG)" for a in group)
+    fresh = [a for a in m["absent_teammates"] if a["fresh"]]
+    old = [a for a in m["absent_teammates"] if not a["fresh"]]
+    if fresh:
+        r.append(f"teammates newly out: {names(fresh)}")
+    if old:
+        r.append(f"out over a week, already in his stats: {names(old)}")
     if m["projected_bump"] >= 2:
         r.append(f"projected +{m['projected_bump']} MPG not yet in his recent numbers")
     g = p["games_left"]
@@ -283,7 +294,18 @@ def analyze(data: dict, cfg) -> dict:
         e["name"] for e in my_eval
         if e["injury_status"] in {"OUT", "INJURY_RESERVE"} and e["lineup_slot"] != "IR"
     ]
+    calibration = None
+    if data["scoring"]["type"] == "points":
+        pairs = [(model.value(blend(p, {"total": 1.0})), p["stats"]["total"]["fpts"])
+                 for p in data["rostered"]
+                 if p["stats"].get("total", {}).get("gp", 0) >= 3 and blend(p, {"total": 1.0})]
+        if pairs:
+            calibration = {"players": len(pairs),
+                           "ours_avg": round(mean(a for a, _ in pairs), 2),
+                           "espn_avg": round(mean(b for _, b in pairs), 2)}
+
     return {
+        "calibration": calibration,
         "today": data["today"],
         "week": {"start": start.isoformat(), "end": end.isoformat()},
         "league_name": data.get("league_name"),

@@ -36,6 +36,10 @@ def main():
             Path(args.save_snapshot).write_text(json.dumps(data))
 
     report = analyze(data, cfg)
+    if report["calibration"]:
+        c = report["calibration"]
+        print(f"Points check over {c['players']} rostered players: our fantasy points per game "
+              f"{c['ours_avg']} vs ESPN's {c['espn_avg']}")
 
     advice = None
     if cfg.claude["enabled"] and not args.no_claude:

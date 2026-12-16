@@ -142,3 +142,13 @@ def test_missing_makes_do_not_crash():
     data["free_agents"].append(odd)
     r = analyze(data, cfg())
     assert "Odd Stats" in {p["name"] for p in r["top_free_agents"]}
+
+
+def test_long_term_absence_is_not_counted_twice():
+    data = snapshot()
+    starter = next(p for p in data["rostered"] if p["name"] == "LAL Starter")
+    del starter["stats"]["last_7"]          # hasn't played in over a week
+    r = analyze(data, cfg())
+    backup = next(p for p in r["top_free_agents"] if p["name"] == "LAL Backup")
+    assert backup["minutes"]["projected_bump"] == 0
+    assert any("already in his stats" in x for x in backup["reasons"])
