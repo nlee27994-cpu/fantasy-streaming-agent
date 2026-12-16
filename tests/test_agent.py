@@ -132,3 +132,13 @@ def test_points_league():
     r = analyze(data, cfg())
     assert r["scoring"] == "points"
     assert r["top_free_agents"][0]["per_game_value"] > 0
+
+
+def test_missing_makes_do_not_crash():
+    data = snapshot()
+    odd = player(300, "Odd Stats", "LAL", ["SG"], line(22, 10))
+    for w in odd["stats"].values():
+        del w["avg"]["FTM"]
+    data["free_agents"].append(odd)
+    r = analyze(data, cfg())
+    assert "Odd Stats" in {p["name"] for p in r["top_free_agents"]}

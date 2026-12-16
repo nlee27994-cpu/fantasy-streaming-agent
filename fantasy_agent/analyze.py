@@ -56,7 +56,7 @@ def blend(player: dict, weights: dict) -> dict | None:
     keys = set().union(*(line.keys() for _, line in parts))
     line = {k: sum(w * l.get(k, 0.0) for w, l in parts) / total_w for k in keys}
     for pct, (made, att) in PCT_PARTS.items():  # recompute % from blended volume
-        if line.get(att):
+        if line.get(att) and made in line:
             line[pct] = line[made] / line[att]
     return line
 
@@ -248,7 +248,11 @@ def analyze(data: dict, cfg) -> dict:
     model = build_model(data["scoring"], cfg.punt, population)
 
     def ev(p):
-        return evaluate(p, model, cfg, absences, data["schedule"], start, end)
+        try:
+            return evaluate(p, model, cfg, absences, data["schedule"], start, end)
+        except Exception as e:  # noqa: BLE001 - one odd stat line must not sink the report
+            print(f"Skipped {p['name']}: {type(e).__name__}: {e}")
+            return None
 
     mine = [p for p in data["rostered"] if p["fantasy_team"] == data["my_team"]["name"]]
     my_eval = [e for e in map(ev, mine) if e]
