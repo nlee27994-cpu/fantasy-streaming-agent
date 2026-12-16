@@ -14,6 +14,7 @@ Your weakest players by rest-of-season value are the drop candidates, and a
 move is suggested when a free agent beats one of them for this week.
 """
 
+import re
 from datetime import date, timedelta
 from statistics import mean, pstdev
 
@@ -257,6 +258,41 @@ def _reasons(p: dict) -> list[str]:
     return r
 
 
+def breakout(player: dict, model, minutes_info: dict) -> dict | None:
+    """Production over the last 2-4 weeks against the season. A sustained jump
+    that no fresh injury explains points to a lasting role change: a hold, not
+    a one-week stream."""
+    st = player["stats"]
+    if (st.get("last_15") or {}).get("gp", 0) < 3 or (st.get("last_30") or {}).get("gp", 0) < 4:
+        return None
+    recent = blend(player, {"last_15": 0.5, "last_30": 0.5})
+    season = blend(player, {"total": 1.0})
+    if recent is None or season is None:
+        return None
+    recent_v, season_v = model.value(recent), model.value(season)
+    long_out = [a["name"] for a in minutes_info["absent_teammates"] if not a["fresh"]]
+    return {
+        "recent_value": round(recent_v, 2),
+        "season_value": round(season_v, 2),
+        "jump": round(recent_v - season_v, 2),
+        "mpg_30": round(minutes((st.get("last_30") or {}).get("avg")), 1),
+        "mpg_season": minutes_info["season_mpg"],
+        "games_30": int(st["last_30"]["gp"]),
+        "may_depend_on": long_out,  # teammates out long-term: role may shrink when they return
+    }
+
+
+def is_breakout(b: dict | None) -> bool:
+    if not b or b["jump"] <= 0:
+        return False
+    return b["mpg_30"] - b["mpg_season"] >= 3 or b["jump"] >= 0.15 * abs(b["season_value"])
+
+
+def norm_name(name: str) -> str:
+    name = re.sub(r"[^a-z ]", "", name.lower())
+    return " ".join(w for w in name.split() if w not in {"jr", "sr", "ii", "iii", "iv"})
+
+
 def evaluate(player, model, cfg, absences, returns, schedule, start, end) -> dict | None:
     stream_line = blend(player, cfg.blend["stream"])
     ros_line = blend(player, cfg.blend["ros"])
@@ -284,6 +320,7 @@ def evaluate(player, model, cfg, absences, returns, schedule, start, end) -> dic
         "games_left": games,
         "week_value": round(per_game * games, 2) + 0.0,  # + 0.0 turns -0.0 into 0.0
         "minutes": m,
+        "breakout": breakout(player, model, m),
         "category_breakdown": model.breakdown(scale(stream_line, factor)),
     }
     p["reasons"] = _reasons(p)
@@ -314,10 +351,10 @@ def analyze(data: dict, cfg) -> dict:
     fas = [e for e in map(ev, data["free_agents"]) if e and e["injury_status"] not in OUT_STATUSES]
     fas.sort(key=lambda e: e["week_value"], reverse=True)
 
-    protected = {n.lower() for n in cfg.protected}
-    droppable = [
-        e for e in my_eval if e["lineup_slot"] != "IR" and e["name"].lower() not in protected
-    ]
+    protected = {norm_name(n) for n in cfg.protected}
+    for e in my_eval:
+        e["protected"] = norm_name(e["name"]) in protected
+    droppable = [e for e in my_eval if e["lineup_slot"] != "IR" and not e["protected"]]
     droppable.sort(key=lambda e: e["ros_value"])
     drop_pool = droppable[: cfg.drop_pool_size]
 
@@ -367,6 +404,10 @@ def analyze(data: dict, cfg) -> dict:
         "acquisition_limit": data.get("acquisition_limit"),
         "suggested_moves": moves,
         "top_free_agents": fas[:12],
+        "breakout_candidates": sorted(
+            (e for e in fas if is_breakout(e["breakout"])),
+            key=lambda e: e["breakout"]["recent_value"], reverse=True)[:8],
+        "protected": cfg.protected,
         "drop_candidates": drop_pool,
         "my_roster": sorted(my_eval, key=lambda e: e["ros_value"], reverse=True),
         "consider_ir": ir_moves,

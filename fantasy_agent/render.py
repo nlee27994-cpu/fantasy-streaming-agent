@@ -45,6 +45,17 @@ def render(report: dict, advice: str | None) -> str:
     out.append("Why they rank:")
     for p in report["top_free_agents"][:5]:
         out.append(f"- **{p['name']}**: " + "; ".join(p["reasons"]))
+    if report.get("breakout_candidates"):
+        out += ["", "## Breakout watch (sustained over the last 2-4 weeks)",
+                "| Player | Team | Pos | MPG 30 days / Szn | Value recent / Szn | Note |",
+                "|---|---|---|---|---|---|"]
+        for p in report["breakout_candidates"]:
+            b = p["breakout"]
+            note = ("may shrink when back: " + ", ".join(b["may_depend_on"])
+                    if b["may_depend_on"] else "no long-term injury behind it")
+            out.append(f"| {p['name']} | {p['pro_team']} | {'/'.join(p['positions'])} "
+                       f"| {b['mpg_30']} / {b['mpg_season']} "
+                       f"| {_fmt(b['recent_value'])} / {_fmt(b['season_value'])} | {note} |")
     out += ["", "## Your drop candidates (weakest rest of season)",
             _table(report["drop_candidates"]), ""]
     return "\n".join(out)

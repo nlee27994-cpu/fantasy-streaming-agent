@@ -196,3 +196,23 @@ def test_drops_weakest_long_term_player_not_worst_this_week():
     weeks = {d["name"]: d["week_value"] for d in r["drop_candidates"]}
     assert weeks["Hot Streaker"] > weeks["Solid Starter"]  # the old rule would drop Solid
     assert r["suggested_moves"][0]["drop"] == "Hot Streaker"
+
+
+def test_breakout_flagged_and_streamer_not():
+    data = snapshot()
+    riser = player(400, "Late Riser", "DEN", ["SG"], line(16, 7))
+    riser["stats"]["last_15"] = {"avg": line(30, 17, reb=5, ast=4), "gp": 7, "fpts": 0}
+    riser["stats"]["last_30"] = {"avg": line(28, 15, reb=5, ast=3), "gp": 13, "fpts": 0}
+    data["free_agents"].append(riser)
+    r = analyze(data, cfg())
+    names = [p["name"] for p in r["breakout_candidates"]]
+    assert "Late Riser" in names
+    assert "One Game Guy" not in names           # steady player, no jump
+    late = next(p for p in r["breakout_candidates"] if p["name"] == "Late Riser")
+    assert late["breakout"]["mpg_30"] == 28 and late["breakout"]["may_depend_on"] == []
+
+
+def test_protected_names_ignore_suffixes():
+    r = analyze(snapshot(), cfg(protected=["bench scrub jr."]))
+    assert "Bench Scrub" not in [d["name"] for d in r["drop_candidates"]]
+    assert any(p["protected"] for p in r["my_roster"] if p["name"] == "Bench Scrub")
