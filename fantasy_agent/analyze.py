@@ -3,8 +3,9 @@
 How a free agent is valued for streaming:
   1. Blend recent stat windows into one per-game line (recent games count more).
   2. If rotation players ahead of him on his NBA team are out, project extra
-     minutes, minus whatever increase his recent minutes already show, and
-     scale his counting stats up to match.
+     minutes, minus whatever increase his recent minutes already show. If
+     teammates just came back from injury, take back the recent jump in his
+     minutes that their absence explains. Scale his counting stats to match.
   3. Turn that line into one number: fantasy points per game in a points
      league, or the sum of category z-scores in a categories league.
   4. Multiply by the games his NBA team has left in your matchup week.
@@ -166,7 +167,28 @@ def team_absences(players: list[dict], min_mpg: float) -> dict:
     return out
 
 
-def minutes_outlook(player: dict, absences: dict, opp: dict) -> dict:
+def team_returns(players: list[dict], schedule: dict, today: date, min_mpg: float) -> dict:
+    """NBA team -> rotation players who are healthy now but missed 2+ of their
+    team's games in the last 7 days: they are back and will take minutes back."""
+    week_ago, yesterday = today - timedelta(days=7), today - timedelta(days=1)
+    out: dict = {}
+    for p in players:
+        if p["injury_status"] != "ACTIVE":
+            continue
+        season_mpg = minutes((p["stats"].get("total") or {}).get("avg"))
+        if season_mpg < min_mpg:
+            continue
+        team_games = games_between(schedule, p["pro_team"], week_ago, yesterday)
+        played = (p["stats"].get("last_7") or {}).get("gp", 0)
+        if team_games - played >= 2:
+            out.setdefault(p["pro_team"], []).append({
+                "id": p["id"], "name": p["name"], "positions": p["positions"],
+                "mpg": round(season_mpg, 1), "missed": int(team_games - played),
+            })
+    return out
+
+
+def minutes_outlook(player: dict, absences: dict, returns: dict, opp: dict) -> dict:
     season = minutes((player["stats"].get("total") or {}).get("avg"))
     last7 = minutes((player["stats"].get("last_7") or {}).get("avg")) or season
     vacated, who = 0.0, []
@@ -181,6 +203,16 @@ def minutes_outlook(player: dict, absences: dict, opp: dict) -> dict:
     if last7 < season - 4:  # losing minutes: he's outside the rotation, not inheriting it
         expected_bump = 0.0
     already_showing = max(0.0, last7 - season)
+
+    # Teammates back from injury reclaim minutes: take back the recent jump.
+    reclaimed, back = 0.0, []
+    for r in returns.get(player["pro_team"], []):
+        if r["id"] == player["id"]:
+            continue
+        overlap = 1.0 if set(r["positions"]) & set(player["positions"]) else 0.5
+        reclaimed += r["mpg"] * overlap
+        back.append(r)
+    give_back = min(already_showing, opp["share_of_vacated"] * reclaimed)
     return {
         "season_mpg": round(season, 1),
         "last7_mpg": round(last7, 1),
@@ -188,6 +220,8 @@ def minutes_outlook(player: dict, absences: dict, opp: dict) -> dict:
         "vacated_minutes": round(vacated, 1),
         "absent_teammates": who,
         "projected_bump": round(max(0.0, expected_bump - already_showing), 1),
+        "returning_teammates": back,
+        "projected_give_back": round(give_back, 1),
     }
 
 
@@ -208,6 +242,12 @@ def _reasons(p: dict) -> list[str]:
         r.append(f"teammates newly out: {names(fresh)}")
     if old:
         r.append(f"out over a week, already in his stats: {names(old)}")
+    if m["returning_teammates"]:
+        back = ", ".join(f"{t['name']} ({t['mpg']} MPG, missed {t['missed']} of last week's games)"
+                         for t in m["returning_teammates"])
+        r.append(f"teammates back from injury: {back}")
+    if m["projected_give_back"] >= 1:
+        r.append(f"expect about -{m['projected_give_back']} MPG as they take minutes back")
     if m["projected_bump"] >= 2:
         r.append(f"projected +{m['projected_bump']} MPG not yet in his recent numbers")
     g = p["games_left"]
@@ -217,14 +257,15 @@ def _reasons(p: dict) -> list[str]:
     return r
 
 
-def evaluate(player, model, cfg, absences, schedule, start, end) -> dict | None:
+def evaluate(player, model, cfg, absences, returns, schedule, start, end) -> dict | None:
     stream_line = blend(player, cfg.blend["stream"])
     ros_line = blend(player, cfg.blend["ros"])
     if stream_line is None or ros_line is None:
         return None
-    m = minutes_outlook(player, absences, cfg.opportunity)
+    m = minutes_outlook(player, absences, returns, cfg.opportunity)
     base_mpg = minutes(stream_line)
-    factor = min(1.5, (base_mpg + m["projected_bump"]) / base_mpg) if base_mpg else 1.0
+    change = m["projected_bump"] - m["projected_give_back"]
+    factor = min(1.5, max(0.5, (base_mpg + change) / base_mpg)) if base_mpg else 1.0
     per_game = model.value(scale(stream_line, factor))
     out = player["injury_status"] in OUT_STATUSES
     games = 0 if out else games_between(schedule, player["pro_team"], start, end)
@@ -254,6 +295,7 @@ def analyze(data: dict, cfg) -> dict:
     start, end = week_window(today, cfg.week_ends_on, cfg.count_today)
     everyone = data["rostered"] + data["free_agents"]
     absences = team_absences(everyone, cfg.opportunity["min_rotation_mpg"])
+    returns = team_returns(everyone, data["schedule"], today, cfg.opportunity["min_rotation_mpg"])
 
     population = [
         l for l in (blend(p, {"total": 1.0}) for p in data["rostered"]) if l and minutes(l) >= 10
@@ -262,7 +304,7 @@ def analyze(data: dict, cfg) -> dict:
 
     def ev(p):
         try:
-            return evaluate(p, model, cfg, absences, data["schedule"], start, end)
+            return evaluate(p, model, cfg, absences, returns, data["schedule"], start, end)
         except Exception as e:  # noqa: BLE001 - one odd stat line must not sink the report
             print(f"Skipped {p['name']}: {type(e).__name__}: {e}")
             return None
@@ -321,4 +363,5 @@ def analyze(data: dict, cfg) -> dict:
         "my_roster": sorted(my_eval, key=lambda e: e["ros_value"], reverse=True),
         "consider_ir": ir_moves,
         "injury_report": absences,
+        "back_from_injury": returns,
     }

@@ -161,3 +161,20 @@ def test_player_losing_minutes_gets_no_injury_boost():
     r = analyze(data, cfg())
     benched = next(p for p in r["top_free_agents"] if p["name"] == "Benched Big")
     assert benched["minutes"]["projected_bump"] == 0
+
+
+def test_returning_teammate_takes_minutes_back():
+    data = snapshot()
+    # Hot Hand's minutes jumped (32 last 7 vs 18 season) while a MIA starter sat.
+    # The starter is healthy again but played 0 of MIA's last 3 games.
+    data["schedule"]["MIA"] = ["2026-12-11", "2026-12-13", "2026-12-15"] + data["schedule"]["MIA"]
+    back = player(60, "MIA Starter", "MIA", ["SF"], line(33, 20), fantasy_team="Other")
+    del back["stats"]["last_7"]
+    data["rostered"].append(back)
+
+    before = next(p for p in analyze(snapshot(), cfg())["top_free_agents"] if p["name"] == "Hot Hand")
+    after = next(p for p in analyze(data, cfg())["top_free_agents"] if p["name"] == "Hot Hand")
+    assert [t["name"] for t in after["minutes"]["returning_teammates"]] == ["MIA Starter"]
+    assert after["minutes"]["projected_give_back"] == 9.9   # 0.3 * 33, under his +14 jump
+    assert after["per_game_value"] < before["per_game_value"]
+    assert any("back from injury" in x for x in after["reasons"])
