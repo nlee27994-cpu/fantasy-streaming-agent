@@ -1,0 +1,49 @@
+"""Formats the analysis as Markdown."""
+
+
+def _fmt(v):
+    return f"{v:+.2f}" if isinstance(v, float) else str(v)
+
+
+def _table(players: list[dict], show_team: bool = True) -> str:
+    head = "| Player | Team | Pos | Status | Games | Per game | Week | ROS | MPG L7 / Szn |\n"
+    head += "|---|---|---|---|---|---|---|---|---|\n"
+    rows = []
+    for p in players:
+        m = p["minutes"]
+        status = "" if p["injury_status"] == "ACTIVE" else p["injury_status"]
+        rows.append(
+            f"| {p['name']} | {p['pro_team']} | {'/'.join(p['positions'])} | {status} "
+            f"| {p['games_left']} | {_fmt(p['per_game_value'])} | {_fmt(p['week_value'])} "
+            f"| {_fmt(p['ros_value'])} | {m['last7_mpg']} / {m['season_mpg']} |"
+        )
+    return head + "\n".join(rows)
+
+
+def render(report: dict, advice: str | None) -> str:
+    out = [
+        f"# {report['my_team']}: daily streaming report, {report['today']}",
+        f"_{report.get('league_name') or ''} · {report['scoring']} league · "
+        f"week {report['week']['start']} to {report['week']['end']}_",
+        "",
+    ]
+    if advice:
+        out += ["## Advice", advice, ""]
+
+    out.append("## Suggested moves (rule-based)")
+    if report["suggested_moves"]:
+        out += [f"- Add **{m['add']}**, drop **{m['drop']}** (+{m['week_gain']} this week)"
+                for m in report["suggested_moves"]]
+    else:
+        out.append("- No free agent beats your weakest players this week.")
+    if report["consider_ir"]:
+        out.append(f"- Move to IR if you have a slot: {', '.join(report['consider_ir'])}")
+    out.append("")
+
+    out += ["## Top free agents for this week", _table(report["top_free_agents"][:10]), ""]
+    out.append("Why they rank:")
+    for p in report["top_free_agents"][:5]:
+        out.append(f"- **{p['name']}**: " + "; ".join(p["reasons"]))
+    out += ["", "## Your drop candidates (weakest rest of season)",
+            _table(report["drop_candidates"]), ""]
+    return "\n".join(out)

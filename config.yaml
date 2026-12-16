@@ -1,0 +1,36 @@
+# --- Your league ---------------------------------------------------------
+league_id: 123456      # from your league URL: ...?leagueId=123456
+year: 2027             # ESPN names the season by the year it ENDS (2026-27 -> 2027)
+team_id: 1             # from your team page URL: ...&teamId=1
+
+# Secrets are NOT stored here. Set them as environment variables
+# (or GitHub Actions secrets): ESPN_S2, ESPN_SWID, ANTHROPIC_API_KEY,
+# and optionally DISCORD_WEBHOOK_URL.
+
+# --- Your preferences ----------------------------------------------------
+protected: []          # never suggest dropping these, e.g. ["Victor Wembanyama"]
+punt: []               # categories leagues only: ignore these, e.g. ["FT%", "TO"]
+max_moves: 2           # most pickup/drop pairs to suggest per day
+drop_pool_size: 3      # only your N weakest players (rest of season) can be drops
+min_week_gain: 0.0     # a move must beat the drop's value this week by this much
+free_agent_pool: 150   # how many free agents to pull (sorted by % rostered)
+week_ends_on: sunday   # last day of your fantasy matchup week
+count_today: true      # count today's games (pickups before tip-off play today)
+
+# --- Model tuning --------------------------------------------------------
+# How much each stat window counts. "stream" values a player for THIS week,
+# "ros" (rest of season) decides who is safe to drop.
+blend:
+  stream: {last_7: 0.45, last_15: 0.30, total: 0.25}
+  ros:    {last_15: 0.20, last_30: 0.30, total: 0.50}
+
+# Minutes freed up by injured teammates.
+opportunity:
+  min_rotation_mpg: 15     # only absences of players who play at least this much
+  share_of_vacated: 0.30   # share of those minutes one player is expected to absorb
+  max_bump: 10             # cap on extra minutes per game
+
+claude:
+  enabled: true
+  model: claude-opus-5-5
+  effort: medium

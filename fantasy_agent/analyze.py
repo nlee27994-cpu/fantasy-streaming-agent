@@ -1,0 +1,296 @@
+"""The scoring model. Pure functions over the plain dicts from fetch.py.
+
+How a free agent is valued for streaming:
+  1. Blend recent stat windows into one per-game line (recent games count more).
+  2. If rotation players ahead of him on his NBA team are out, project extra
+     minutes, minus whatever increase his recent minutes already show, and
+     scale his counting stats up to match.
+  3. Turn that line into one number: fantasy points per game in a points
+     league, or the sum of category z-scores in a categories league.
+  4. Multiply by the games his NBA team has left in your matchup week.
+
+Your weakest players by rest-of-season value are the drop candidates, and a
+move is suggested when a free agent beats one of them for this week.
+"""
+
+from datetime import date, timedelta
+from statistics import mean, pstdev
+
+OUT_STATUSES = {"OUT", "INJURY_RESERVE", "SUSPENSION"}
+SHAKY_STATUSES = {"DAY_TO_DAY", "QUESTIONABLE", "DOUBTFUL", "GAME_TIME_DECISION"}
+PCT_PARTS = {"FG%": ("FGM", "FGA"), "FT%": ("FTM", "FTA"), "3PT%": ("3PM", "3PA")}
+RATE_KEYS = {"FG%", "FT%", "3PT%", "AFG%", "A/TO", "PPM", "FTR", "STR", "GP", "GS"}
+MIN_GP = {"last_7": 2, "last_15": 3, "last_30": 4, "total": 3, "projected": 0}
+WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+
+
+# --- stat lines ------------------------------------------------------------
+
+def minutes(line: dict | None) -> float:
+    if not line:
+        return 0.0
+    return line.get("MIN") or line.get("MPG") or 0.0
+
+
+def _with_derived(avg: dict) -> dict:
+    line = dict(avg)
+    for made, att, miss in (("FGM", "FGA", "FGMI"), ("FTM", "FTA", "FTMI"), ("3PM", "3PA", "3PMI")):
+        if miss not in line and made in line and att in line:
+            line[miss] = line[att] - line[made]
+    return line
+
+
+def blend(player: dict, weights: dict) -> dict | None:
+    """Weighted per-game line across stat windows that have enough games."""
+    parts = []
+    for window, w in weights.items():
+        s = player["stats"].get(window)
+        if s and s["gp"] >= MIN_GP.get(window, 1) and w > 0:
+            parts.append((w, _with_derived(s["avg"])))
+    if not parts:  # early season or barely played: fall back to ESPN's projection
+        s = player["stats"].get("projected") or player["stats"].get("total")
+        if not s:
+            return None
+        parts = [(1.0, _with_derived(s["avg"]))]
+    total_w = sum(w for w, _ in parts)
+    keys = set().union(*(line.keys() for _, line in parts))
+    line = {k: sum(w * l.get(k, 0.0) for w, l in parts) / total_w for k in keys}
+    for pct, (made, att) in PCT_PARTS.items():  # recompute % from blended volume
+        if line.get(att):
+            line[pct] = line[made] / line[att]
+    return line
+
+
+def scale(line: dict, factor: float) -> dict:
+    """Scale counting stats (not percentages or ratios) by a minutes factor."""
+    return {k: (v if k in RATE_KEYS else v * factor) for k, v in line.items()}
+
+
+# --- value models ----------------------------------------------------------
+
+class PointsModel:
+    def __init__(self, weights: dict):
+        self.weights = weights
+
+    def value(self, line: dict) -> float:
+        return sum(w * line.get(stat, 0.0) for stat, w in self.weights.items())
+
+    def breakdown(self, line: dict) -> dict:
+        return {}
+
+
+class CategoryModel:
+    """Sum of z-scores against the population of rostered players. Percentage
+    categories use volume-weighted impact: (pct - league pct) * attempts."""
+
+    def __init__(self, categories, reverse, punt, population: list[dict]):
+        self.cats = [c for c in categories if c not in set(punt)]
+        self.reverse = set(reverse)
+        self.league_pct, self.mu, self.sigma = {}, {}, {}
+        for cat in self.cats:
+            if cat in PCT_PARTS:
+                made, att = PCT_PARTS[cat]
+                tot_att = sum(l.get(att, 0) for l in population)
+                self.league_pct[cat] = (
+                    sum(l.get(made, 0) for l in population) / tot_att if tot_att else 0
+                )
+            raw = [self._raw(cat, l) for l in population]
+            self.mu[cat] = mean(raw) if raw else 0.0
+            self.sigma[cat] = (pstdev(raw) if len(raw) > 1 else 0.0) or 1.0
+
+    def _raw(self, cat, line):
+        if cat in PCT_PARTS:
+            made, att = PCT_PARTS[cat]
+            a = line.get(att, 0.0)
+            pct = line.get(made, 0.0) / a if a else self.league_pct.get(cat, 0)
+            return (pct - self.league_pct.get(cat, 0)) * a
+        return line.get(cat, 0.0)
+
+    def breakdown(self, line: dict) -> dict:
+        out = {}
+        for cat in self.cats:
+            z = (self._raw(cat, line) - self.mu[cat]) / self.sigma[cat]
+            out[cat] = round(-z if cat in self.reverse else z, 2)
+        return out
+
+    def value(self, line: dict) -> float:
+        return sum(self.breakdown(line).values())
+
+
+def build_model(scoring: dict, punt: list, population: list[dict]):
+    if scoring["type"] == "points":
+        return PointsModel(scoring["points"])
+    cats = scoring["categories"] or ["PTS", "REB", "AST", "STL", "BLK", "3PM", "FG%", "FT%", "TO"]
+    reverse = scoring["reverse"] or (["TO"] if "TO" in cats else [])
+    return CategoryModel(cats, reverse, punt, population)
+
+
+# --- schedule --------------------------------------------------------------
+
+def week_window(today: date, week_ends_on: str, count_today: bool) -> tuple[date, date]:
+    end_idx = WEEKDAYS.index(week_ends_on.lower())
+    end = today + timedelta(days=(end_idx - today.weekday()) % 7)
+    start = today if count_today else today + timedelta(days=1)
+    return start, end
+
+
+def games_between(schedule: dict, team: str, start: date, end: date) -> int:
+    return sum(1 for d in schedule.get(team, []) if start <= date.fromisoformat(d) <= end)
+
+
+# --- injuries and minutes --------------------------------------------------
+
+def team_absences(players: list[dict], min_mpg: float) -> dict:
+    """NBA team -> rotation players who are out (weight 1) or shaky (weight 0.5)."""
+    out: dict = {}
+    for p in players:
+        status = p["injury_status"]
+        if status not in OUT_STATUSES and status not in SHAKY_STATUSES:
+            continue
+        season_mpg = minutes((p["stats"].get("total") or {}).get("avg"))
+        if season_mpg < min_mpg:
+            continue
+        out.setdefault(p["pro_team"], []).append({
+            "id": p["id"],
+            "name": p["name"],
+            "positions": p["positions"],
+            "status": status,
+            "mpg": round(season_mpg, 1),
+            "weight": 1.0 if status in OUT_STATUSES else 0.5,
+        })
+    return out
+
+
+def minutes_outlook(player: dict, absences: dict, opp: dict) -> dict:
+    season = minutes((player["stats"].get("total") or {}).get("avg"))
+    last7 = minutes((player["stats"].get("last_7") or {}).get("avg")) or season
+    vacated, who = 0.0, []
+    for a in absences.get(player["pro_team"], []):
+        if a["id"] == player["id"]:
+            continue
+        overlap = 1.0 if set(a["positions"]) & set(player["positions"]) else 0.5
+        vacated += a["mpg"] * a["weight"] * overlap
+        who.append(a)
+    expected_bump = min(opp["max_bump"], opp["share_of_vacated"] * vacated)
+    already_showing = max(0.0, last7 - season)
+    return {
+        "season_mpg": round(season, 1),
+        "last7_mpg": round(last7, 1),
+        "trend": round(last7 - season, 1),
+        "vacated_minutes": round(vacated, 1),
+        "absent_teammates": who,
+        "projected_bump": round(max(0.0, expected_bump - already_showing), 1),
+    }
+
+
+# --- the report ------------------------------------------------------------
+
+def _reasons(p: dict) -> list[str]:
+    r = []
+    m = p["minutes"]
+    if m["trend"] >= 4:
+        r.append(f"minutes up: {m['last7_mpg']} MPG last 7 days vs {m['season_mpg']} season")
+    elif m["trend"] <= -4:
+        r.append(f"minutes down: {m['last7_mpg']} MPG last 7 days vs {m['season_mpg']} season")
+    if m["absent_teammates"]:
+        names = ", ".join(f"{a['name']} ({a['status']}, {a['mpg']} MPG)" for a in m["absent_teammates"])
+        r.append(f"teammates missing: {names}")
+    if m["projected_bump"] >= 2:
+        r.append(f"projected +{m['projected_bump']} MPG not yet in his recent numbers")
+    g = p["games_left"]
+    r.append(f"{g} game{'' if g == 1 else 's'} left this week")
+    if p["injury_status"] in SHAKY_STATUSES:
+        r.append(f"own status: {p['injury_status']}")
+    return r
+
+
+def evaluate(player, model, cfg, absences, schedule, start, end) -> dict | None:
+    stream_line = blend(player, cfg.blend["stream"])
+    ros_line = blend(player, cfg.blend["ros"])
+    if stream_line is None or ros_line is None:
+        return None
+    m = minutes_outlook(player, absences, cfg.opportunity)
+    base_mpg = minutes(stream_line)
+    factor = (base_mpg + m["projected_bump"]) / base_mpg if base_mpg else 1.0
+    per_game = model.value(scale(stream_line, factor))
+    out = player["injury_status"] in OUT_STATUSES
+    games = 0 if out else games_between(schedule, player["pro_team"], start, end)
+    if player["injury_status"] in SHAKY_STATUSES:
+        games = max(0, games - 1)  # assume he misses one
+    p = {
+        "id": player["id"],
+        "name": player["name"],
+        "pro_team": player["pro_team"],
+        "positions": player["positions"],
+        "injury_status": player["injury_status"],
+        "fantasy_team": player.get("fantasy_team"),
+        "lineup_slot": player.get("lineup_slot"),
+        "per_game_value": round(per_game, 2),
+        "ros_value": round(model.value(ros_line), 2),
+        "games_left": games,
+        "week_value": round(per_game * games, 2) + 0.0,  # + 0.0 turns -0.0 into 0.0
+        "minutes": m,
+        "category_breakdown": model.breakdown(scale(stream_line, factor)),
+    }
+    p["reasons"] = _reasons(p)
+    return p
+
+
+def analyze(data: dict, cfg) -> dict:
+    today = date.fromisoformat(data["today"])
+    start, end = week_window(today, cfg.week_ends_on, cfg.count_today)
+    everyone = data["rostered"] + data["free_agents"]
+    absences = team_absences(everyone, cfg.opportunity["min_rotation_mpg"])
+
+    population = [
+        l for l in (blend(p, {"total": 1.0}) for p in data["rostered"]) if l and minutes(l) >= 10
+    ]
+    model = build_model(data["scoring"], cfg.punt, population)
+
+    def ev(p):
+        return evaluate(p, model, cfg, absences, data["schedule"], start, end)
+
+    mine = [p for p in data["rostered"] if p["fantasy_team"] == data["my_team"]["name"]]
+    my_eval = [e for e in map(ev, mine) if e]
+    fas = [e for e in map(ev, data["free_agents"]) if e and e["injury_status"] not in OUT_STATUSES]
+    fas.sort(key=lambda e: e["week_value"], reverse=True)
+
+    protected = {n.lower() for n in cfg.protected}
+    droppable = [
+        e for e in my_eval if e["lineup_slot"] != "IR" and e["name"].lower() not in protected
+    ]
+    droppable.sort(key=lambda e: e["ros_value"])
+    drop_pool = droppable[: cfg.drop_pool_size]
+
+    moves, used = [], set()
+    for fa in fas:
+        if len(moves) >= cfg.max_moves:
+            break
+        options = [d for d in drop_pool if d["id"] not in used]
+        if not options:
+            break
+        drop = min(options, key=lambda d: d["week_value"])
+        gain = fa["week_value"] - drop["week_value"]
+        if gain > cfg.min_week_gain:
+            moves.append({"add": fa["name"], "drop": drop["name"], "week_gain": round(gain, 2)})
+            used.add(drop["id"])
+
+    ir_moves = [
+        e["name"] for e in my_eval
+        if e["injury_status"] in {"OUT", "INJURY_RESERVE"} and e["lineup_slot"] != "IR"
+    ]
+    return {
+        "today": data["today"],
+        "week": {"start": start.isoformat(), "end": end.isoformat()},
+        "league_name": data.get("league_name"),
+        "my_team": data["my_team"]["name"],
+        "scoring": data["scoring"]["type"],
+        "categories": getattr(model, "cats", None),
+        "acquisition_limit": data.get("acquisition_limit"),
+        "suggested_moves": moves,
+        "top_free_agents": fas[:12],
+        "drop_candidates": drop_pool,
+        "my_roster": sorted(my_eval, key=lambda e: e["ros_value"], reverse=True),
+        "consider_ir": ir_moves,
+        "injury_report": absences,
+    }

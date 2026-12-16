@@ -1,0 +1,134 @@
+from datetime import date
+
+from espn_api.basketball.player import Player
+
+from fantasy_agent.analyze import analyze, games_between, week_window
+from fantasy_agent.config import (DEFAULT_BLEND, DEFAULT_CLAUDE, DEFAULT_OPPORTUNITY,
+                                  Config)
+from fantasy_agent.fetch import normalize_player
+
+YEAR = 2027
+CATS = ["PTS", "REB", "AST", "STL", "BLK", "3PM", "FG%", "FT%", "TO"]
+
+
+def cfg(**kw):
+    c = Config(league_id=1, year=YEAR, team_id=1, **kw)
+    c.blend, c.opportunity, c.claude = DEFAULT_BLEND, DEFAULT_OPPORTUNITY, DEFAULT_CLAUDE
+    return c
+
+
+def line(mpg, pts, reb=4, ast=2, stl=0.8, blk=0.4, tpm=1.2, fgm=5, fga=11, ftm=2, fta=2.5, to=1.5):
+    return {"MIN": mpg, "PTS": pts, "REB": reb, "AST": ast, "STL": stl, "BLK": blk, "3PM": tpm,
+            "FGM": fgm, "FGA": fga, "FTM": ftm, "FTA": fta, "TO": to}
+
+
+def player(pid, name, team, pos, season, last7=None, status="ACTIVE", fantasy_team=None,
+           slot="BE", gp=20):
+    stats = {"total": {"avg": season, "gp": gp, "fpts": 0}}
+    stats["last_7"] = {"avg": last7 or season, "gp": 3, "fpts": 0}
+    stats["last_15"] = {"avg": last7 or season, "gp": 6, "fpts": 0}
+    stats["last_30"] = {"avg": season, "gp": 12, "fpts": 0}
+    return {"id": pid, "name": name, "pro_team": team, "positions": pos, "injury_status": status,
+            "fantasy_team": fantasy_team, "lineup_slot": slot, "stats": stats}
+
+
+def snapshot():
+    me = "My Team"
+    rostered = [
+        # a deep enough population for z-scores
+        *[player(100 + i, f"Rostered {i}", "BOS", ["SF"], line(30, 15 + i, reb=5 + i % 3),
+                 fantasy_team="Other") for i in range(12)],
+        # my roster
+        player(1, "Star", "DEN", ["PG"], line(35, 27, ast=8), fantasy_team=me, slot="PG"),
+        player(2, "Bench Scrub", "UTA", ["SG"], line(18, 6, reb=2, ast=1, tpm=0.5),
+               fantasy_team=me),
+        player(3, "Injured Guy", "UTA", ["PF"], line(28, 14), status="OUT", fantasy_team=me),
+        # an injured starter on LAL, rostered elsewhere
+        player(50, "LAL Starter", "LAL", ["PG", "SG"], line(34, 24), status="OUT",
+               fantasy_team="Other"),
+    ]
+    free_agents = [
+        # backup behind the injured starter; minutes not yet up
+        player(200, "LAL Backup", "LAL", ["PG"], line(20, 9, ast=4)),
+        # minutes already spiking
+        player(201, "Hot Hand", "MIA", ["SF"], line(18, 7), last7=line(32, 16, reb=6)),
+        # good but his own team plays once this week
+        player(202, "One Game Guy", "PHO", ["C"], line(28, 13, reb=9, blk=1.5)),
+        player(203, "Hurt FA", "MIA", ["C"], line(25, 12), status="OUT"),
+    ]
+    week = ["2026-12-16", "2026-12-17", "2026-12-18", "2026-12-19", "2026-12-20"]
+    schedule = {"LAL": week[:4], "MIA": week[:3], "PHO": week[:1], "UTA": week[:3],
+                "DEN": week[:3], "BOS": week[:3]}
+    return {"today": "2026-12-16", "league_name": "Test", "my_team": {"id": 1, "name": me},
+            "scoring": {"type": "categories", "categories": CATS, "reverse": ["TO"], "points": {}},
+            "schedule": schedule, "rostered": rostered, "free_agents": free_agents}
+
+
+def test_normalize_real_espn_player_shape():
+    """Feed ESPN's raw JSON through espn_api's own Player class."""
+    raw = {
+        "id": 42, "fullName": "Test Player", "defaultPositionId": 1, "lineupSlotId": 12,
+        "eligibleSlots": [0, 5, 11, 12], "proTeamId": 13, "injuryStatus": "DAY_TO_DAY",
+        "playerPoolEntry": {"player": {
+            "injuryStatus": "DAY_TO_DAY", "injured": False,
+            "stats": [
+                {"id": "002027", "seasonId": YEAR, "scoringPeriodId": 0, "appliedTotal": 300,
+                 "appliedAverage": 30.0, "stats": {"0": 200, "40": 300, "42": 10},
+                 "averageStats": {"0": 20.0, "40": 30.0, "42": 1.0}},
+                {"id": "012027", "seasonId": YEAR, "scoringPeriodId": 0, "appliedTotal": 90,
+                 "appliedAverage": 30.0, "stats": {"0": 75, "40": 105, "42": 3},
+                 "averageStats": {"0": 25.0, "40": 35.0, "42": 1.0}},
+            ]}},
+    }
+    n = normalize_player(Player(raw, YEAR), YEAR, fantasy_team="X")
+    assert n["pro_team"] == "LAL"
+    assert n["positions"] == ["PG"]
+    assert n["injury_status"] == "DAY_TO_DAY"
+    assert n["stats"]["total"]["avg"]["PTS"] == 20.0
+    assert n["stats"]["total"]["avg"]["MIN"] == 30.0
+    assert n["stats"]["total"]["gp"] == 10
+    assert n["stats"]["last_7"]["avg"]["MIN"] == 35.0
+
+
+def test_week_window_and_games():
+    start, end = week_window(date(2026, 12, 16), "sunday", True)  # a Wednesday
+    assert (start, end) == (date(2026, 12, 16), date(2026, 12, 20))
+    assert games_between({"LAL": ["2026-12-15", "2026-12-16", "2026-12-21"]}, "LAL", start, end) == 1
+
+
+def test_injury_opportunity_and_minutes_spike():
+    r = analyze(snapshot(), cfg())
+    fas = {p["name"]: p for p in r["top_free_agents"]}
+
+    backup = fas["LAL Backup"]["minutes"]
+    assert [a["name"] for a in backup["absent_teammates"]] == ["LAL Starter"]
+    assert backup["projected_bump"] == 10  # capped: 0.3 * 34 MPG = 10.2
+
+    hot = fas["Hot Hand"]["minutes"]
+    assert hot["trend"] == 14 and hot["projected_bump"] == 0
+    assert any("minutes up" in x for x in fas["Hot Hand"]["reasons"])
+
+    assert "Hurt FA" not in fas                      # injured free agents are skipped
+    assert fas["One Game Guy"]["games_left"] == 1
+
+
+def test_moves_drops_and_ir():
+    r = analyze(snapshot(), cfg(protected=[], max_moves=2))
+    drops = [d["name"] for d in r["drop_candidates"]]
+    assert "Star" not in drops[:2]
+    assert r["suggested_moves"], "a streamer should beat the bench scrub"
+    assert r["suggested_moves"][0]["drop"] in {"Bench Scrub", "Injured Guy"}
+    assert r["consider_ir"] == ["Injured Guy"]
+
+    protected = analyze(snapshot(), cfg(protected=["Bench Scrub", "Injured Guy"]))
+    assert all(m["drop"] not in {"Bench Scrub", "Injured Guy"} for m in protected["suggested_moves"])
+
+
+def test_points_league():
+    data = snapshot()
+    data["scoring"] = {"type": "points", "categories": [], "reverse": [],
+                       "points": {"PTS": 1, "REB": 1, "AST": 2, "STL": 4, "BLK": 4, "TO": -2,
+                                  "FGMI": -1, "FTMI": -1, "3PM": 1}}
+    r = analyze(data, cfg())
+    assert r["scoring"] == "points"
+    assert r["top_free_agents"][0]["per_game_value"] > 0
