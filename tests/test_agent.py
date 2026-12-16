@@ -177,6 +177,8 @@ def test_returning_teammate_takes_minutes_back():
     assert [t["name"] for t in after["minutes"]["returning_teammates"]] == ["MIA Starter"]
     assert after["minutes"]["projected_give_back"] == 9.9   # 0.3 * 33, under his +14 jump
     assert after["per_game_value"] < before["per_game_value"]
+    if after["breakout"]:
+        assert "MIA Starter" in after["breakout"]["may_depend_on"]
     assert any("back from injury" in x for x in after["reasons"])
 
 

@@ -51,7 +51,7 @@ def render(report: dict, advice: str | None) -> str:
                 "|---|---|---|---|---|---|"]
         for p in report["breakout_candidates"]:
             b = p["breakout"]
-            note = ("may shrink when back: " + ", ".join(b["may_depend_on"])
+            note = ("may shrink with these healthy: " + ", ".join(b["may_depend_on"])
                     if b["may_depend_on"] else "no long-term injury behind it")
             out.append(f"| {p['name']} | {p['pro_team']} | {'/'.join(p['positions'])} "
                        f"| {b['mpg_30']} / {b['mpg_season']} "

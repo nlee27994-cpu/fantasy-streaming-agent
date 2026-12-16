@@ -271,6 +271,7 @@ def breakout(player: dict, model, minutes_info: dict) -> dict | None:
         return None
     recent_v, season_v = model.value(recent), model.value(season)
     long_out = [a["name"] for a in minutes_info["absent_teammates"] if not a["fresh"]]
+    long_out += [t["name"] for t in minutes_info["returning_teammates"]]  # already back
     return {
         "recent_value": round(recent_v, 2),
         "season_value": round(season_v, 2),
@@ -278,7 +279,7 @@ def breakout(player: dict, model, minutes_info: dict) -> dict | None:
         "mpg_30": round(minutes((st.get("last_30") or {}).get("avg")), 1),
         "mpg_season": minutes_info["season_mpg"],
         "games_30": int(st["last_30"]["gp"]),
-        "may_depend_on": long_out,  # teammates out long-term: role may shrink when they return
+        "may_depend_on": long_out,  # teammates out long-term or just back: role may shrink
     }
 
 
