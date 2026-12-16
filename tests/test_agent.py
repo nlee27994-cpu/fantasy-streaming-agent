@@ -178,3 +178,21 @@ def test_returning_teammate_takes_minutes_back():
     assert after["minutes"]["projected_give_back"] == 9.9   # 0.3 * 33, under his +14 jump
     assert after["per_game_value"] < before["per_game_value"]
     assert any("back from injury" in x for x in after["reasons"])
+
+
+def test_drops_weakest_long_term_player_not_worst_this_week():
+    data = snapshot()
+    me = "My Team"
+    # Hot streaker: strong last 7 days, weak season. Solid starter: steady.
+    data["rostered"] = [p for p in data["rostered"] if p["fantasy_team"] != me]
+    data["rostered"] += [
+        player(70, "Hot Streaker", "BOS", ["SG"], line(19, 7), last7=line(32, 22, reb=6, ast=4), fantasy_team=me),
+        player(71, "Solid Starter", "DEN", ["PG"], line(32, 13), fantasy_team=me),
+    ]
+    streaker = data["rostered"][-2]
+    streaker["stats"]["last_15"] = streaker["stats"]["total"]  # only the last week is hot
+    data["free_agents"] = [player(72, "Great Streamer", "LAL", ["PG"], line(30, 22))]
+    r = analyze(data, cfg(max_moves=1))
+    weeks = {d["name"]: d["week_value"] for d in r["drop_candidates"]}
+    assert weeks["Hot Streaker"] > weeks["Solid Starter"]  # the old rule would drop Solid
+    assert r["suggested_moves"][0]["drop"] == "Hot Streaker"

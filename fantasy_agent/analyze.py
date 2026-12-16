@@ -328,11 +328,19 @@ def analyze(data: dict, cfg) -> dict:
         options = [d for d in drop_pool if d["id"] not in used]
         if not options:
             break
-        drop = min(options, key=lambda d: d["week_value"])
-        gain = fa["week_value"] - drop["week_value"]
-        if gain > cfg.min_week_gain:
-            moves.append({"add": fa["name"], "drop": drop["name"], "week_gain": round(gain, 2)})
-            used.add(drop["id"])
+        # Drop the weakest rest-of-season player the add still beats this week,
+        # not whoever is worst this week: a short hot streak shouldn't protect
+        # a fringe player at the cost of a better long-term one.
+        winners = [d for d in options if fa["week_value"] - d["week_value"] > cfg.min_week_gain]
+        if not winners:
+            continue
+        drop = min(winners, key=lambda d: d["ros_value"])
+        moves.append({
+            "add": fa["name"], "drop": drop["name"],
+            "week_gain": round(fa["week_value"] - drop["week_value"], 2),
+            "ros_change": round(fa["ros_value"] - drop["ros_value"], 2),
+        })
+        used.add(drop["id"])
 
     ir_moves = [
         e["name"] for e in my_eval
