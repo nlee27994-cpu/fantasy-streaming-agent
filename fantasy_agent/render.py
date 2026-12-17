@@ -31,7 +31,7 @@ def render(report: dict, advice: str | None) -> str:
     if advice:
         out += ["## Advice", advice, ""]
 
-    out.append("## Suggested moves (rule-based)")
+    out.append("## Suggested moves")
     if report["suggested_moves"]:
         out += [f"- Add **{m['add']}**, drop **{m['drop']}** (+{m['week_gain']} this week, "
                 f"{m['ros_change']:+} per game rest of season)"
