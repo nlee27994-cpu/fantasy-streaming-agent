@@ -28,7 +28,8 @@ blend:
 # Minutes freed up by injured teammates.
 opportunity:
   min_rotation_mpg: 15     # only absences of players who play at least this much
-  share_of_vacated: 0.30   # share of those minutes one player is expected to absorb
+  share_of_vacated: 0.10   # share one teammate absorbs; 0.10 fit best in the 5-season
+                           # backtest (python -m backtest.run); 0.30 overshot
   max_bump: 10             # cap on extra minutes per game
 
 claude:

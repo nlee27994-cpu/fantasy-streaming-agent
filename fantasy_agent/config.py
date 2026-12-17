@@ -34,7 +34,7 @@ DEFAULT_BLEND = {
     "stream": {"last_7": 0.45, "last_15": 0.30, "total": 0.25},
     "ros": {"last_15": 0.20, "last_30": 0.30, "total": 0.50},
 }
-DEFAULT_OPPORTUNITY = {"min_rotation_mpg": 15, "share_of_vacated": 0.30, "max_bump": 10}
+DEFAULT_OPPORTUNITY = {"min_rotation_mpg": 15, "share_of_vacated": 0.10, "max_bump": 10}
 DEFAULT_CLAUDE = {"enabled": True, "model": "claude-opus-5-5", "effort": "medium"}
 
 

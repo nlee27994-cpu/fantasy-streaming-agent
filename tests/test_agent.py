@@ -13,7 +13,9 @@ CATS = ["PTS", "REB", "AST", "STL", "BLK", "3PM", "FG%", "FT%", "TO"]
 
 def cfg(**kw):
     c = Config(league_id=1, year=YEAR, team_id=1, **kw)
-    c.blend, c.opportunity, c.claude = DEFAULT_BLEND, DEFAULT_OPPORTUNITY, DEFAULT_CLAUDE
+    c.blend, c.claude = DEFAULT_BLEND, DEFAULT_CLAUDE
+    # these tests check the mechanics, so pin the share their numbers were worked out with
+    c.opportunity = {**DEFAULT_OPPORTUNITY, "share_of_vacated": 0.30}
     return c
 
 

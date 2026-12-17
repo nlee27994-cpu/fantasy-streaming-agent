@@ -86,3 +86,15 @@ run's summary page, and anyone can open the Actions tab of a public repository.
 They show your roster and the moves suggested. To keep them to yourself, make
 the repository private (Settings, General, Danger Zone, Change visibility);
 scheduled runs still work there.
+
+## Backtest: checking the model against 5 past seasons
+
+`python -m backtest.run` (needs `pip install -r backtest/requirements.txt`)
+downloads ESPN box scores for 2021-22 through 2025-26 (about 3.5 MB), then
+predicts each player's fantasy points in every game from what was known
+before tip-off, including which teammates were out. Models are tuned on the
+first four seasons and scored once on 2025-26.
+
+Claude is deliberately not one of the models: it has read about those
+seasons, so testing it on them wouldn't be fair. Its judgment can only be
+judged on games after its training data ends.
