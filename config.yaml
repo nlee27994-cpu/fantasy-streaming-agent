@@ -13,7 +13,8 @@ punt: []               # categories leagues only: ignore these, e.g. ["FT%", "TO
 max_moves: 2           # most pickup/drop pairs to suggest per day
 drop_pool_size: 3      # only your N weakest players (rest of season) can be drops
 min_week_gain: 0.0     # a move must beat the drop's value this week by this much
-free_agent_pool: 150   # how many free agents to pull (sorted by % rostered)
+free_agent_pool: 400   # how many free agents to pull (sorted by % rostered); large, so
+                       # injured role players nobody rosters still count as absences
 week_ends_on: sunday   # last day of your fantasy matchup week
 count_today: true      # count today's games (pickups before tip-off play today)
 
