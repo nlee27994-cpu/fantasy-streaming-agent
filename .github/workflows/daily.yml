@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: "41 14 * * *"   # 9:41 AM Eastern (14:41 UTC; 10:41 AM during daylight time)
   workflow_dispatch:         # "Run workflow" button for an on-demand report
+    inputs:
+      as_of:
+        description: "Plan for this date, YYYY-MM-DD (blank = today)"
+        required: false
+        default: ""
 
 jobs:
   report:
@@ -23,7 +28,8 @@ jobs:
           ESPN_SWID: ${{ secrets.ESPN_SWID }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
-        run: python run.py
+          AS_OF: ${{ github.event.inputs.as_of }}
+        run: python run.py ${AS_OF:+--as-of "$AS_OF"}
       - uses: actions/upload-artifact@v4
         with:
           name: report

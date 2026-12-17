@@ -4,6 +4,7 @@
     python run.py --no-claude           # numbers only, no API call
     python run.py --save-snapshot s.json  # also keep the raw ESPN data
     python run.py --snapshot s.json     # re-run on saved data, no ESPN call
+    python run.py --as-of 2026-12-18    # plan for another day (stats stay current)
 """
 
 import argparse
@@ -23,6 +24,7 @@ def main():
     ap.add_argument("--save-snapshot", help="write the fetched league data to this file")
     ap.add_argument("--no-claude", action="store_true")
     ap.add_argument("--no-notify", action="store_true")
+    ap.add_argument("--as-of", help="plan for this date (YYYY-MM-DD), e.g. tomorrow")
     args = ap.parse_args()
 
     cfg = load_config(args.config)
@@ -35,6 +37,8 @@ def main():
         if args.save_snapshot:
             Path(args.save_snapshot).write_text(json.dumps(data))
 
+    if args.as_of:
+        data["today"] = args.as_of
     report = analyze(data, cfg)
     if report["calibration"]:
         c = report["calibration"]
