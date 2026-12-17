@@ -12,10 +12,11 @@ FEATURES = ["min_l3", "min_l7", "min_l15", "min_szn", "fpts_l3", "fpts_l7", "fpt
             "fpts_szn", "fpm_szn", "fpm_l15", "team_ref_min", "vac_fresh", "vac_fresh_pos",
             "vac_long", "ret_min", "ret_min_pos", "n_absent", "depth_rank",
             "self_returning", "pos_C", "pos_G", "pos_F"]
+CONTEXT = ["opp_defense", "rest_days", "home"]
 
 
-def _x(df):
-    return df[FEATURES].astype(float).fillna(df[FEATURES].astype(float).median())
+def _x(df, cols=FEATURES):
+    return df[cols].astype(float).fillna(df[cols].astype(float).median())
 
 
 def model_a_recent_average(df: pd.DataFrame) -> np.ndarray:
@@ -80,3 +81,47 @@ class BoostedTrees:
 
     def predict(self, df):
         return self.m.predict(_x(df))
+
+
+class BoostedTreesContext(BoostedTrees):
+    """F: boosted trees plus game context: opponent defense, rest, home/away."""
+
+    cols = FEATURES + CONTEXT
+
+    def fit(self, df):
+        self.m = HistGradientBoostingRegressor(max_iter=400, learning_rate=0.05,
+                                               max_leaf_nodes=31, min_samples_leaf=50,
+                                               random_state=0).fit(_x(df, self.cols), df.fpts)
+        return self
+
+    def predict(self, df):
+        return self.m.predict(_x(df, self.cols))
+
+
+class TwoStage:
+    """G: trees predict minutes; points = minutes x his points per minute,
+    scaled by the opponent's defense."""
+
+    cols = FEATURES + CONTEXT
+
+    def fit(self, df):
+        self.m = HistGradientBoostingRegressor(max_iter=400, learning_rate=0.05,
+                                               max_leaf_nodes=31, min_samples_leaf=50,
+                                               random_state=0).fit(_x(df, self.cols), df.minutes)
+        return self
+
+    def predict(self, df):
+        minutes = np.clip(self.m.predict(_x(df, self.cols)), 0, 48)
+        fpm = 0.6 * df.fpm_l15 + 0.4 * df.fpm_szn
+        return (minutes * fpm * df.opp_defense.fillna(1.0)).to_numpy()
+
+
+class Ensemble:
+    """H: the average of the linear model and trees with context."""
+
+    def fit(self, df):
+        self.parts = [LinearModel().fit(df), BoostedTreesContext().fit(df)]
+        return self
+
+    def predict(self, df):
+        return np.mean([p.predict(df) for p in self.parts], axis=0)

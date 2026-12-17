@@ -68,9 +68,33 @@ def load(folder: Path) -> pd.DataFrame:
     df["available"] = ~df["out_listed"]
     df["game_date"] = pd.to_datetime(df["game_date"])
     df["pos"] = df["athlete_position_abbreviation"].map(pos_group)
-    return df[["season", "game_id", "game_date", "team_id", "athlete_id",
-               "athlete_display_name", "pos", "minutes", "fpts", "starter",
+    df["home"] = (df["home_away"] == "home").astype(int)
+    return df[["season", "game_id", "game_date", "team_id", "opponent_team_id", "home",
+               "athlete_id", "athlete_display_name", "pos", "minutes", "fpts", "starter",
                "dnp", "available"]]
+
+
+def _game_context(df: pd.DataFrame) -> pd.DataFrame:
+    """Per team game, known before tip-off: the opponent's fantasy points
+    allowed over its previous 10 games (vs. league average), days of rest,
+    and home/away."""
+    tg = (df.groupby(["season", "game_id", "team_id", "opponent_team_id", "home", "game_date"])
+            ["fpts"].sum().reset_index(name="scored"))
+    allowed = tg.rename(columns={"team_id": "defense", "opponent_team_id": "offense",
+                                 "scored": "allowed"})[["season", "game_id", "defense",
+                                                         "game_date", "allowed"]]
+    allowed = allowed.sort_values("game_date")
+    allowed["opp_allowed_l10"] = (allowed.groupby(["season", "defense"])["allowed"]
+                                  .transform(lambda s: s.shift(1).rolling(10, min_periods=3).mean()))
+    league = allowed.groupby("season")["allowed"].transform("mean")
+    allowed["opp_defense"] = allowed["opp_allowed_l10"] / league  # >1: generous defense
+    tg = tg.sort_values("game_date")
+    tg["rest_days"] = (tg.groupby(["season", "team_id"])["game_date"].diff().dt.days
+                       .fillna(3).clip(upper=4))
+    ctx = tg.merge(allowed[["season", "game_id", "defense", "opp_defense"]],
+                   left_on=["season", "game_id", "opponent_team_id"],
+                   right_on=["season", "game_id", "defense"], how="left")
+    return ctx[["season", "game_id", "team_id", "home", "rest_days", "opp_defense"]]
 
 
 def _player_history(df: pd.DataFrame) -> pd.DataFrame:
@@ -144,6 +168,7 @@ def build(df: pd.DataFrame) -> pd.DataFrame:
                                "pos", "minutes", "fpts", "game_date"]]
     out = feats.merge(target, on=["season", "game_id", "athlete_id"], how="inner")
     out = out.merge(hist, on=["season", "athlete_id", "game_id"], how="left")
+    out = out.merge(_game_context(df), on=["season", "game_id", "team_id"], how="left")
     # Available but DNP-coach: no appearance row in history; carry his last values
     out = out.sort_values(["athlete_id", "game_date"])
     cols = [c for c in hist.columns if c not in ("season", "athlete_id", "game_id")]

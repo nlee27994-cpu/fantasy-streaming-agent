@@ -43,6 +43,9 @@ def main():
         "C fitted share": models.FittedShare().fit(train),
         "D linear (all features)": models.LinearModel().fit(train),
         "E boosted trees": models.BoostedTrees().fit(train),
+        "F trees + game context": models.BoostedTreesContext().fit(train),
+        "G two-stage (minutes x rate)": models.TwoStage().fit(train),
+        "H ensemble (D + F)": models.Ensemble().fit(train),
     }
     preds = {
         "A recent average (ignores absences)": models.model_a_recent_average(test),
