@@ -98,3 +98,22 @@ first four seasons and scored once on 2025-26.
 Claude is deliberately not one of the models: it has read about those
 seasons, so testing it on them wouldn't be fair. Its judgment can only be
 judged on games after its training data ends.
+
+### Decision scenarios (`python -m backtest.scenarios`)
+
+Walk-forward over 2022-23 .. 2025-26 (each season trained only on earlier ones).
+S1 = 591 daily streamer picks from players outside the top 156; S2 = 1,870 picks of
+a teammate when a 25+ MPG player is newly out. Score = the pick's actual points
+over the next 7 days.
+
+| Model | S1 pick pts | vs agent rule (95% CI) | S2 pick pts | vs agent rule (95% CI) |
+|---|---|---|---|---|
+| Neural net | 90.0 | +2.6 [-0.7, +5.9] | 85.6 | +2.3 [+1.1, +3.3] |
+| Ensemble (trees + net + DFS) | 89.2 | +1.8 [-1.2, +4.7] | 85.7 | +2.4 [+1.3, +3.5] |
+| Boosted trees | 89.1 | +1.7 [-1.5, +5.1] | 85.3 | +1.9 [+0.8, +3.0] |
+| Usage redistribution (DFS) | 89.0 | +1.6 [-1.4, +4.8] | 85.1 | +1.7 [+0.7, +2.9] |
+| WOWY | 88.8 | +1.4 [-1.1, +3.9] | 84.9 | +1.5 [+0.6, +2.5] |
+| EWMA | 88.2 | +0.7 | 84.6 | +1.2 |
+| Marcel | 88.0 | +0.6 | 84.9 | +1.6 |
+| Agent rule (live) | 87.4 | 0 | 83.4 | 0 |
+| Season average | 79.0 | -8.5 | 83.8 | +0.5 |

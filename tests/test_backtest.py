@@ -18,8 +18,10 @@ def test_features_never_see_the_game_they_predict():
     one = raw[(raw.season == 2025) & (raw.team_id == team)]
     game = one.sort_values("game_date").game_id.unique()[30]
     changed = one.copy()
-    changed.loc[changed.game_id == game, ["minutes", "fpts"]] = 99.0
+    changed.loc[changed.game_id == game, ["minutes", "fpts", "usg"]] = 99.0
     a, b = features.build(one), features.build(changed)
-    cols = [c for c in a.columns if c not in ("minutes", "fpts")]
+    # the game's own result and the week-ahead outcome may change; no input may
+    outcomes = ("minutes", "fpts", "week_fpts")
+    cols = [c for c in a.columns if c not in outcomes]
     pd.testing.assert_frame_equal(a[a.game_id == game][cols].reset_index(drop=True),
                                   b[b.game_id == game][cols].reset_index(drop=True))
