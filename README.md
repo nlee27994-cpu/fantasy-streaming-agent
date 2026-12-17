@@ -117,3 +117,12 @@ over the next 7 days.
 | Marcel | 88.0 | +0.6 | 84.9 | +1.6 |
 | Agent rule (live) | 87.4 | 0 | 83.4 | 0 |
 | Season average | 79.0 | -8.5 | 83.8 | +0.5 |
+
+### Live agent uses the ensemble
+
+The daily report's per-game numbers now come from the ensemble (boosted trees +
+neural net + usage redistribution), retrained each run on the five finished
+seasons and fed this season's box scores through last night, with ESPN's OUT
+players marked absent (`fantasy_agent/projection.py`, `ensemble: true` in
+config.yaml). Players with fewer than 5 games, non-default scoring, or any
+failure fall back to the older rule; the report's second line says which was used.

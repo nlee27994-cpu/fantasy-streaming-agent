@@ -25,6 +25,7 @@ def render(report: dict, advice: str | None) -> str:
         f"# {report['my_team']}: daily streaming report, {report['today']}",
         f"_{report.get('league_name') or ''} · {report['scoring']} league · "
         f"week {report['week']['start']} to {report['week']['end']}_",
+        f"_{report.get('model_note', '')}_",
         "",
     ]
     if advice:

@@ -27,11 +27,13 @@ ROTATION_MPG = 15      # a player this good being out counts as an absence
 FRESH_GAMES = 3        # played in one of the team's last 3 games -> the absence is new
 
 
-def download(folder: Path) -> None:
+def download(folder: Path, seasons=SEASONS, refresh=()) -> None:
+    """Fetch season files once; seasons in `refresh` (the one in progress) are
+    fetched again every time."""
     folder.mkdir(parents=True, exist_ok=True)
-    for s in SEASONS:
+    for s in seasons:
         path = folder / f"player_box_{s}.parquet"
-        if not path.exists():
+        if s in refresh or not path.exists():
             path.write_bytes(urlopen(URL.format(season=s), timeout=120).read())
 
 
@@ -54,8 +56,8 @@ def overlap(a: str, b: str) -> float:
     return 0.5
 
 
-def load(folder: Path) -> pd.DataFrame:
-    df = pd.concat(pd.read_parquet(folder / f"player_box_{s}.parquet") for s in SEASONS)
+def load(folder: Path, seasons=SEASONS) -> pd.DataFrame:
+    df = pd.concat(pd.read_parquet(folder / f"player_box_{s}.parquet") for s in seasons)
     df = df[df.season_type == 2].copy()
     for col in FPTS:
         df[col] = pd.to_numeric(df[col], errors="coerce").fillna(0)
@@ -73,7 +75,7 @@ def load(folder: Path) -> pd.DataFrame:
     df["home"] = (df["home_away"] == "home").astype(int)
     return df[["season", "game_id", "game_date", "team_id", "opponent_team_id", "home",
                "athlete_id", "athlete_display_name", "pos", "minutes", "fpts", "usg",
-               "starter", "dnp", "available"]]
+               "starter", "dnp", "available"]].assign(upcoming=False)
 
 
 def _game_context(df: pd.DataFrame) -> pd.DataFrame:
@@ -107,7 +109,10 @@ EWM_HALFLIVES = (2, 4, 8, 16)
 def _player_history(df: pd.DataFrame) -> pd.DataFrame:
     """Per-player stats over his own earlier appearances this season (any
     team). shift(1) keeps the target game out of its own features."""
-    played = df[df.available & ~df.dnp & (df.minutes > 0)].sort_values(["athlete_id", "game_date"])
+    # An "upcoming" row (the live agent's not-yet-played game) has no stats of
+    # its own; keeping it here lets shift(1) give it every game before it.
+    played = df[(df.available & ~df.dnp & (df.minutes > 0)) | df.upcoming]
+    played = played.sort_values(["athlete_id", "game_date"])
     g = played.groupby(["season", "athlete_id"])
     out = played[["season", "athlete_id", "game_id"]].copy()
     for k in (3, 7, 15):

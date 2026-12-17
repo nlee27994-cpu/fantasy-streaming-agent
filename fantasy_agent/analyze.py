@@ -10,6 +10,10 @@ How a free agent is valued for streaming:
      league, or the sum of category z-scores in a categories league.
   4. Multiply by the games his NBA team has left in your matchup week.
 
+When the backtested ensemble (fantasy_agent/projection.py) has a projection
+for a player, it replaces steps 1-3 for the per-game number; the minutes
+notes above are still shown as the explanation.
+
 Your weakest players by rest-of-season value are the drop candidates, and a
 move is suggested when a free agent beats one of them for this week.
 """
@@ -297,7 +301,8 @@ def norm_name(name: str) -> str:
     return " ".join(w for w in name.split() if w not in {"jr", "sr", "ii", "iii", "iv"})
 
 
-def evaluate(player, model, cfg, absences, returns, schedule, start, end) -> dict | None:
+def evaluate(player, model, cfg, absences, returns, schedule, start, end,
+             projections=None) -> dict | None:
     stream_line = blend(player, cfg.blend["stream"])
     ros_line = blend(player, cfg.blend["ros"])
     if stream_line is None or ros_line is None:
@@ -307,6 +312,9 @@ def evaluate(player, model, cfg, absences, returns, schedule, start, end) -> dic
     change = m["projected_bump"] - m["projected_give_back"]
     factor = min(1.5, max(0.5, (base_mpg + change) / base_mpg)) if base_mpg else 1.0
     per_game = model.value(scale(stream_line, factor))
+    projected = (projections or {}).get(str(player["id"]))
+    if projected is not None:  # the backtested ensemble, when it covers him
+        per_game = projected
     out = player["injury_status"] in OUT_STATUSES
     games = 0 if out else games_between(schedule, player["pro_team"], start, end)
     plays_today = not out and start.isoformat() in schedule.get(player["pro_team"], [])
@@ -321,6 +329,7 @@ def evaluate(player, model, cfg, absences, returns, schedule, start, end) -> dic
         "fantasy_team": player.get("fantasy_team"),
         "lineup_slot": player.get("lineup_slot"),
         "per_game_value": round(per_game, 2),
+        "source": "ensemble" if projected is not None else "rule",
         "ros_value": round(model.value(ros_line), 2),
         "games_left": games,
         "plays_today": plays_today,
@@ -347,7 +356,8 @@ def analyze(data: dict, cfg) -> dict:
 
     def ev(p):
         try:
-            return evaluate(p, model, cfg, absences, returns, data["schedule"], start, end)
+            return evaluate(p, model, cfg, absences, returns, data["schedule"], start, end,
+                            data.get("projections"))
         except Exception as e:  # noqa: BLE001 - one odd stat line must not sink the report
             print(f"Skipped {p['name']}: {type(e).__name__}: {e}")
             return None
@@ -403,7 +413,12 @@ def analyze(data: dict, cfg) -> dict:
                            "ours_avg": round(mean(a for a, _ in pairs), 2),
                            "espn_avg": round(mean(b for _, b in pairs), 2)}
 
+    used = [e for e in my_eval + fas if e["source"] == "ensemble"]
+    model_note = (f"per-game points from the backtested ensemble for {len(used)} of "
+                  f"{len(my_eval) + len(fas)} players; the rest use the rule"
+                  if used else "per-game points from the rule (ensemble not used)")
     return {
+        "model_note": model_note,
         "calibration": calibration,
         "today": data["today"],
         "week": {"start": start.isoformat(), "end": end.isoformat()},

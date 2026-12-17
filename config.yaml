@@ -32,6 +32,10 @@ opportunity:
                            # backtest (python -m backtest.run); 0.30 overshot
   max_bump: 10             # cap on extra minutes per game
 
+# Per-game projections from the ensemble that won the backtest (README). Retrained
+# each run on five past seasons; falls back to the rule above if it can't run.
+ensemble: true
+
 claude:
   enabled: true
   model: claude-opus-5-5

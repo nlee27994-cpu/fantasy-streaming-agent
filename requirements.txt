@@ -2,3 +2,6 @@ espn-api>=1.0.1
 anthropic>=2.22.0
 pyyaml>=6.0
 pytest>=8.0
+pandas>=2.0
+pyarrow>=14
+scikit-learn>=1.4

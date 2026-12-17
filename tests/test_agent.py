@@ -1,5 +1,7 @@
 from datetime import date
 
+import pytest
+
 from espn_api.basketball.player import Player
 
 from fantasy_agent.analyze import analyze, games_between, week_window
@@ -251,3 +253,39 @@ def test_one_guard_back_one_newly_out_roughly_cancel():
     # New absences project +10 (capped), so +5 is still to come. Old formula: 0.
     assert m["projected_give_back"] == 9.0 and m["projected_bump"] == 5.0
     assert hot["plays_today"] is True
+
+
+def test_ensemble_projection_replaces_rule_and_inputs():
+    pd = pytest.importorskip("pandas")
+    from fantasy_agent.projection import DEFAULT_POINTS, default_points, upcoming_rows
+
+    assert default_points({"type": "points", "points": {**DEFAULT_POINTS, "OREB": 0}})
+    assert not default_points({"type": "points", "points": {**DEFAULT_POINTS, "TO": -1}})
+    assert not default_points({"type": "categories", "points": {}})
+
+    box = pd.DataFrame([
+        # Ann played for Utah; ESPN now lists her with the Lakers (a trade)
+        {"season": 2027, "game_id": g, "game_date": pd.Timestamp(f"2026-12-0{g}"),
+         "team_id": t, "team_abbreviation": a, "athlete_id": pid,
+         "athlete_display_name": n, "pos": "G"}
+        for g in (1, 2) for pid, n, t, a in
+        [(1, "Ann", 26, "UTAH"), (2, "Bea", 26, "UTAH"), (3, "Cy", 13, "LAL")]])
+    data = {"rostered": [], "free_agents": [
+        {"id": 1, "pro_team": "LAL", "injury_status": "ACTIVE"},
+        {"id": 2, "pro_team": "UTA", "injury_status": "OUT"}],
+        "schedule": {"UTA": ["2026-12-03"], "LAL": ["2026-12-02", "2026-12-04"]}}
+    rows = upcoming_rows(box, data, date(2026, 12, 3)).set_index("athlete_id")
+    assert rows.loc[1, "team_id"] == 13 and str(rows.loc[1, "game_date"].date()) == "2026-12-04"
+    assert not rows.loc[2, "available"]          # ESPN says out -> absent
+    assert rows.loc[3, "available"] and rows.upcoming.all()
+    assert (rows.game_id < 0).all()
+
+
+def test_projection_overrides_per_game_value():
+    data = snapshot()
+    pid = str(analyze(snapshot(), cfg())["top_free_agents"][-1]["id"])
+    data["projections"] = {pid: 99.0}
+    r = analyze(data, cfg())
+    fa = next(p for p in r["top_free_agents"] if str(p["id"]) == pid)
+    assert fa["per_game_value"] == 99.0 and fa["source"] == "ensemble"
+    assert "ensemble" in r["model_note"]
