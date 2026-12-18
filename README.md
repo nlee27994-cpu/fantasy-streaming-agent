@@ -175,8 +175,8 @@ earlier seasons only):
 
 | Variant | Breakout vs last season: top-15 real % | Still rising: top-15 gain vs hot hand | Error, players whose level moved |
 |---|---|---|---|
-| Retention-weighted minutes x FP/min (live) | **69%** | +0.63 [-0.12, +1.42] | **4.48** |
-| Recent minutes x steadied FP/min | 68% | **+1.05 [+0.45, +1.65]** | 4.70 |
+| Retention-weighted minutes x FP/min (live) | 68% | +0.95 [+0.35, +1.66] | **4.49** |
+| Recent minutes x steadied FP/min | **69%** | **+1.20 [+0.57, +1.90]** | 4.68 |
 | Learned (boosted trees), all signals | 63% | +1.13 [-0.01, +2.31] | 4.58 |
 | Injury-aware (discount minutes seen only while teammates sit) | 66% | -0.53 | 4.71 |
 | Hot hand (last 10 games) | 67% | 0 | 5.41 |
@@ -189,6 +189,9 @@ What sticks, over the next 60 days, of a minutes jump:
   FP/min had also risen, 56% if it hadn't
 - passing someone in the rotation and "healthy-game minutes" were too noisy to
   help; FP/min rising and youth are the signals that minutes will stick
+
+After a trade only games with his new team count as "recent" (a new team is a
+new role, not a slump), which improved both minutes-based variants above.
 
 Named breakouts (Jalen Johnson 2023-24, Nickeil Alexander-Walker 2025-26, Dyson
 Daniels, Ryan Rollins, Reed Sheppard, Christian Braun, Coby White, Ajay

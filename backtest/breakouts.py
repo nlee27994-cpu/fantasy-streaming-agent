@@ -97,7 +97,12 @@ def snapshot(g: pd.DataFrame, cut: pd.Timestamp, season: int, last: pd.DataFrame
     n = past.groupby("athlete_id").size()
     past = past[past.athlete_id.isin(n[n >= 8].index)]
     past = past.assign(k=past.groupby("athlete_id").cumcount(ascending=False))  # 0 = latest
-    rec, early = past[past.k < RECENT], past[past.k >= RECENT]
+    # after a trade only games with his current team count as recent: a new
+    # team is a new role, not a slump from the old one
+    past["cur"] = past.team_id == past.groupby("athlete_id").team_id.transform("last")
+    is_rec = (past.k < RECENT) & past.cur
+    rec, early = past[is_rec], past[~is_rec]
+    traded = past.groupby("athlete_id").cur.agg(lambda c: not c.all())
 
     def agg(df, p):
         a = df.groupby("athlete_id").agg(gp=("fpts", "size"), f=("fpts", "sum"),
@@ -126,6 +131,7 @@ def snapshot(g: pd.DataFrame, cut: pd.Timestamp, season: int, last: pd.DataFrame
     dr = rec[rec.healthy].groupby("athlete_id").depth_rank.mean()
     de = early[early.healthy].groupby("athlete_id").depth_rank.mean()
     r["leapfrog"] = de - dr          # > 0 = moved up the rotation with the team whole
+    r["traded"] = traded.reindex(r.index).fillna(False).astype(bool)
     info = past.groupby("athlete_id").agg(name=("athlete_display_name", "last"),
                                           team=("team_id", "last"), exp=("exp", "last"))
     r = r.join(info)
@@ -203,7 +209,7 @@ class Retention:
     x rookie-2nd year or veteran, learned on earlier seasons) x steadied FP/min."""
 
     def fit(self, r):
-        r = r[(r.d_min.abs() >= 2) & r.e_mpg.notna()]
+        r = r[(r.d_min.abs() >= 2) & r.e_mpg.notna() & ~r.traded.astype(bool)]
         kept = ((r.fmpg - r.e_mpg) / (r.r_mpg - r.e_mpg)).clip(-1, 2)
         self.share = kept.groupby(list(_groups(r))).median().to_dict()
         return self
@@ -211,7 +217,7 @@ class Retention:
     def __call__(self, r):
         keys = list(zip(*_groups(r)))
         share = np.array([self.share.get(k, 0.7) for k in keys])
-        base = r.e_mpg.fillna(r.r_mpg)
+        base = r.e_mpg.fillna(r.r_mpg).where(~r.traded.astype(bool), r.r_mpg)
         return (base + share * (r.r_mpg - base)) * r.fpm_steady
 
 

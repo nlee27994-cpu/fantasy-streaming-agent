@@ -39,7 +39,9 @@ def track(data: dict, raw_current: pd.DataFrame, current: pd.DataFrame,
             continue
         key = tuple(k[0] for k in breakouts._groups(r.to_frame().T))
         notes = []
-        if pd.notna(r.e_mpg) and abs(r.d_min) >= 2:
+        if r.traded:
+            notes.append(f"traded: {int(r.r_gp)} games with new team, old role ignored")
+        elif pd.notna(r.e_mpg) and abs(r.d_min) >= 2:
             notes.append(f"min {r.e_mpg:.0f} -> {r.r_mpg:.0f}")
         if abs(r.d_fpm) >= 0.05:
             notes.append(f"FP/min {r.fpm_steady:.2f} ({r.d_fpm:+.2f})")
@@ -53,7 +55,7 @@ def track(data: dict, raw_current: pd.DataFrame, current: pd.DataFrame,
             notes.append(f"injury-fueled ({r.inj_share:.0f} rotation min out{healthy})")
         if pd.notna(r.return_mpg) and pd.notna(r.d_min) and r.d_min >= 2:
             notes.append(f"{r.return_mpg:.0f} min after a teammate returned")
-        if pd.notna(r.d_min) and abs(r.d_min) >= 2:
+        if pd.notna(r.d_min) and abs(r.d_min) >= 2 and not r.traded:
             notes.append(f"similar players kept {model.share.get(key, 0.7):.0%} of the change")
         if r.rookie_flag:
             notes.append("rookie")
