@@ -126,3 +126,24 @@ seasons and fed this season's box scores through last night, with ESPN's OUT
 players marked absent (`fantasy_agent/projection.py`, `ensemble: true` in
 config.yaml). Players with fewer than 5 games, non-default scoring, or any
 failure fall back to the older rule; the report's second line says which was used.
+
+### Minutes x points per minute, learning as the season goes
+
+The live projection is now two models: **minutes** he'll play and **fantasy
+points per minute** when he plays; points = minutes x rate. Both retrain every
+run on five past seasons plus this season's games so far (counted x3).
+`python -m backtest.continuous` checks this by retraining every 14 days through
+2023-24 .. 2025-26:
+
+| Model | Minutes MAE | FP/min MAE | Points MAE | Streamer picks vs old ensemble | Injury fill-ins vs old ensemble |
+|---|---|---|---|---|---|
+| Minutes x rate, in-season x3 (live) | 4.80 | 0.338 | 9.09 | +0.8 [-2.0, +3.5] | -0.3 [-1.2, +0.6] |
+| Minutes x rate, static | 4.82 | 0.338 | 9.10 | +0.0 | -0.9 |
+| Old ensemble, static | | | 9.15 | 0 | 0 |
+| Last-7 average | 5.65 | 0.346 | 9.90 | -0.9 | -2.4 |
+
+Minutes are where the edge is; a player's points per minute is stable and
+hard to beat. Every run logs its predictions to `history/predictions.csv` and
+grades past ones in `history/scorecard.md` (by week, next to a naive guess), so
+you can watch whether it keeps improving. Both files are public, like the repo;
+they list NBA players' projections, not your roster.

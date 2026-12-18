@@ -39,13 +39,13 @@ def main():
 
     if args.as_of:
         data["today"] = args.as_of
-    if cfg.ensemble and "projections" not in data:
+    if cfg.projections and "projections" not in data:
         try:
             from fantasy_agent.projection import project
             data["projections"] = project(data, cfg)
-            print(f"Ensemble projections for {len(data['projections'])} players")
+            print(f"Model projections for {len(data['projections'])} players")
         except Exception as e:  # noqa: BLE001 - fall back to the rule, never skip the report
-            print(f"Ensemble unavailable ({type(e).__name__}: {e}); using the rule")
+            print(f"Model unavailable ({type(e).__name__}: {e}); using the rule")
     report = analyze(data, cfg)
     if report["calibration"]:
         c = report["calibration"]

@@ -6,16 +6,18 @@ def _fmt(v):
 
 
 def _table(players: list[dict], show_team: bool = True) -> str:
-    head = "| Player | Team | Pos | Status | Today | Games | Per game | Week | ROS | MPG L7 / Szn |\n"
-    head += "|---|---|---|---|---|---|---|---|---|---|\n"
+    head = "| Player | Team | Pos | Status | Today | Games | Per game | Week | ROS | MPG L7 / Szn | Proj min × FP/min |\n"
+    head += "|---|---|---|---|---|---|---|---|---|---|---|\n"
     rows = []
     for p in players:
         m = p["minutes"]
         status = "" if p["injury_status"] == "ACTIVE" else p["injury_status"]
+        proj = (f"{p['proj_min']:.1f} × {p['proj_fpm']:.2f}"
+                if p.get("proj_min") is not None and p.get("proj_fpm") is not None else "")
         rows.append(
             f"| {p['name']} | {p['pro_team']} | {'/'.join(p['positions'])} | {status} "
             f"| {'✓' if p.get('plays_today') else ''} | {p['games_left']} | {_fmt(p['per_game_value'])} | {_fmt(p['week_value'])} "
-            f"| {_fmt(p['ros_value'])} | {m['last7_mpg']} / {m['season_mpg']} |"
+            f"| {_fmt(p['ros_value'])} | {m['last7_mpg']} / {m['season_mpg']} | {proj} |"
         )
     return head + "\n".join(rows)
 

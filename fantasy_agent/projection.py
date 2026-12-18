@@ -1,14 +1,16 @@
-"""Per-game fantasy points from the backtested ensemble (boosted trees +
-neural net + usage redistribution; see backtest/scenarios.py).
+"""Per-game fantasy points = projected minutes x projected fantasy points
+per minute, two boosted-tree models (backtest/continuous.py). They retrain
+every run on past seasons plus this season's games so far, and every
+prediction is logged and later graded (fantasy_agent/tracking.py).
 
 Each run:
   1. Download the five finished seasons (once; cached in data/) and this
      season's box scores through last night (every run).
-  2. Train the ensemble on the finished seasons.
+  2. Train on the finished seasons plus this season's games (weighted x3).
   3. Add one not-yet-played game for every team that plays on or after the
      planning date, with ESPN's OUT players marked absent, and build its
      features with exactly the backtest code, so live and tested inputs match.
-  4. Predict that game for every player.
+  4. Predict minutes and points per minute in that game for every player.
 
 Only used for leagues on ESPN's default points scoring, the scoring the
 model was trained on. Players with fewer than 5 games this season get no
@@ -24,7 +26,9 @@ DEFAULT_POINTS = {"PTS": 1, "3PM": 1, "FGM": 2, "FGA": -1, "FTM": 1, "FTA": -1, 
 ABBR = {"GS": "GSW", "NO": "NOP", "NY": "NYK", "PHI": "PHL", "PHX": "PHO", "SA": "SAS",
         "UTAH": "UTA", "WSH": "WAS"}
 OUT = {"OUT", "INJURY_RESERVE", "SUSPENSION"}
-RECENT_TEAM_GAMES = 15  # box-score players seen this recently count as on the team
+RECENT_TEAM_GAMES = 15
+CURRENT_WEIGHT = 3.0  # this season's games vs. past seasons' when retraining
+MODEL_NAME = "minutes-x-rate-v1"  # box-score players seen this recently count as on the team
 
 
 def default_points(scoring: dict) -> bool:
@@ -99,9 +103,9 @@ def fill_from_espn(path: Path, today: date) -> int:
 
 
 def project(data: dict, cfg, folder: Path = Path("data")) -> dict[str, float]:
-    """ESPN player id -> predicted fantasy points in his team's next game."""
+    """ESPN player id -> {pts, min, fpm} for his team's next game."""
     if not default_points(data["scoring"]):
-        print("Ensemble skipped: it is trained on ESPN default points scoring only.")
+        print("Model skipped: it is trained on ESPN default points scoring only.")
         return {}
     import pandas as pd
 
@@ -120,22 +124,39 @@ def project(data: dict, cfg, folder: Path = Path("data")) -> dict[str, float]:
     box = box[box.game_date <= pd.Timestamp(today)]
     data["box_through"] = str(box.game_date.max().date())
 
-    train = pd.read_parquet(folder / "features.parquet") if (folder / "features.parquet").exists() \
+    need = ["fpts_l3", "fpts_l7", "fpts_szn", "min_l3", "min_szn"]
+    past = pd.read_parquet(folder / "features.parquet") if (folder / "features.parquet").exists() \
         else None
-    if train is None:
-        train = features.build(hist)
-        train.to_parquet(folder / "features.parquet")
-    train = train.dropna(subset=["fpts_l3", "fpts_l7", "fpts_szn", "min_l3", "min_szn"])
-    model = models.Stack().fit(train)
+    if past is None:
+        past = features.build(hist)
+        past.to_parquet(folder / "features.parquet")
+    past = past.dropna(subset=need)
 
     nxt = upcoming_rows(box, data, today)
     if nxt.empty:
         return {}
     live = pd.concat([current[current.game_date <= pd.Timestamp(today)], nxt], ignore_index=True)
-    feats = features.build(live)
-    feats = feats[feats.game_id < 0]
-    feats = feats.dropna(subset=["fpts_l3", "fpts_l7", "fpts_szn", "min_l3", "min_szn"])
+    feats = features.build(live).dropna(subset=need)
+    played = feats[feats.game_id > 0]   # this season's finished games: learn from them
+    feats = feats[feats.game_id < 0]    # the games to predict
     if feats.empty:
         return {}
-    pred = model.predict(feats)
-    return {str(a): round(float(v), 2) for a, v in zip(feats.athlete_id, pred)}
+
+    # Learn this season as it goes: retrain every run on past seasons plus
+    # this season's games so far, this season counting x3 (backtest/continuous.py)
+    train = pd.concat([past, played], ignore_index=True)
+    weight = [1.0] * len(past) + [CURRENT_WEIGHT] * len(played)
+    model = models.MinutesRate().fit(train, weight=weight)
+    mins, rate = model.parts(feats)
+    feats = feats.assign(pred_min=mins, pred_fpm=rate, pred_pts=mins * rate)
+    print(f"Trained on {len(past):,} past-season and {len(played):,} this-season player-games")
+
+    try:
+        from fantasy_agent import tracking
+        tracking.log_predictions(feats, data["today"], MODEL_NAME)
+        data["scorecard"] = tracking.scorecard(current[current.available], data["today"])
+    except Exception as e:  # noqa: BLE001 - the report matters more than the log
+        print(f"Prediction log skipped ({type(e).__name__}: {e})")
+    return {str(a): {"pts": round(float(p), 2), "min": round(float(m), 1),
+                     "fpm": round(float(r), 3)}
+            for a, p, m, r in zip(feats.athlete_id, feats.pred_pts, mins, rate)}

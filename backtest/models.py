@@ -261,3 +261,51 @@ class Stack:
 
     def predict(self, df):
         return np.mean([p.predict(df) for p in self.parts], axis=0)
+
+
+# ---------------------------------------------------------------------------
+# Round 3: minutes x fantasy points per minute, learned separately.
+
+RATE_EXTRA = ["fpm_ewm4", "fpm_ewm8"]
+
+
+def _with_rates(df):
+    df = df.copy()
+    for h in (4, 8):
+        df[f"fpm_ewm{h}"] = df[f"fpts_ewm{h}"] / df[f"min_ewm{h}"].clip(lower=1)
+    return df
+
+
+def _hgb(**kw):
+    return HistGradientBoostingRegressor(max_iter=500, learning_rate=0.05, max_leaf_nodes=31,
+                                         min_samples_leaf=80, l2_regularization=1.0,
+                                         random_state=0, **kw)
+
+
+class MinutesRate:
+    """Two models: (1) minutes he will play, (2) fantasy points per minute
+    when he plays, weighted by minutes so 3-minute cameos don't dominate.
+    Points = minutes x rate. `weight` up-weights the current season's games
+    when the live agent retrains on them."""
+
+    cols = ALL + RATE_EXTRA
+
+    def fit(self, df, weight=None):
+        df = _with_rates(df)
+        w = np.ones(len(df)) if weight is None else np.asarray(weight, float)
+        self.med = df[self.cols].astype(float).median()
+        X = df[self.cols].astype(float).fillna(self.med)
+        self.mins = _hgb().fit(X, df.minutes, sample_weight=w)
+        played = (df.minutes >= 6).to_numpy()
+        fpm = (df.fpts / df.minutes.clip(lower=1)).to_numpy()
+        self.rate = _hgb().fit(X[played], fpm[played],
+                               sample_weight=(w * df.minutes.to_numpy())[played])
+        return self
+
+    def parts(self, df):
+        X = _with_rates(df)[self.cols].astype(float).fillna(self.med)
+        return np.clip(self.mins.predict(X), 0, 48), self.rate.predict(X)
+
+    def predict(self, df):
+        m, r = self.parts(df)
+        return m * r

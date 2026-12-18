@@ -10,7 +10,7 @@ How a free agent is valued for streaming:
      league, or the sum of category z-scores in a categories league.
   4. Multiply by the games his NBA team has left in your matchup week.
 
-When the backtested ensemble (fantasy_agent/projection.py) has a projection
+When the backtested minutes x rate model (fantasy_agent/projection.py) has a projection
 for a player, it replaces steps 1-3 for the per-game number; the minutes
 notes above are still shown as the explanation.
 
@@ -313,7 +313,11 @@ def evaluate(player, model, cfg, absences, returns, schedule, start, end,
     factor = min(1.5, max(0.5, (base_mpg + change) / base_mpg)) if base_mpg else 1.0
     per_game = model.value(scale(stream_line, factor))
     projected = (projections or {}).get(str(player["id"]))
-    if projected is not None:  # the backtested ensemble, when it covers him
+    proj_min = proj_fpm = None
+    if isinstance(projected, dict):  # minutes x points-per-minute model
+        proj_min, proj_fpm = projected.get("min"), projected.get("fpm")
+        projected = projected["pts"]
+    if projected is not None:  # the backtested model, when it covers him
         per_game = projected
     out = player["injury_status"] in OUT_STATUSES
     games = 0 if out else games_between(schedule, player["pro_team"], start, end)
@@ -329,7 +333,9 @@ def evaluate(player, model, cfg, absences, returns, schedule, start, end,
         "fantasy_team": player.get("fantasy_team"),
         "lineup_slot": player.get("lineup_slot"),
         "per_game_value": round(per_game, 2),
-        "source": "ensemble" if projected is not None else "rule",
+        "source": "model" if projected is not None else "rule",
+        "proj_min": proj_min,
+        "proj_fpm": proj_fpm,
         "ros_value": round(model.value(ros_line), 2),
         "games_left": games,
         "plays_today": plays_today,
@@ -413,12 +419,13 @@ def analyze(data: dict, cfg) -> dict:
                            "ours_avg": round(mean(a for a, _ in pairs), 2),
                            "espn_avg": round(mean(b for _, b in pairs), 2)}
 
-    used = [e for e in my_eval + fas if e["source"] == "ensemble"]
-    model_note = (f"per-game points from the backtested ensemble for {len(used)} of "
+    used = [e for e in my_eval + fas if e["source"] == "model"]
+    model_note = (f"per-game points = projected minutes x FP/min (learns daily) for {len(used)} of "
                   f"{len(my_eval) + len(fas)} players; the rest use the rule"
                   + (f"; game logs through {data['box_through']}" if data.get("box_through")
                      else "")
-                  if used else "per-game points from the rule (ensemble not used)")
+                  + (f"; {data['scorecard']}" if data.get("scorecard") else "")
+                  if used else "per-game points from the rule (model not used)")
     return {
         "model_note": model_note,
         "calibration": calibration,

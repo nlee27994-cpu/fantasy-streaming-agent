@@ -10,6 +10,12 @@ on:
         required: false
         default: ""
 
+permissions:
+  contents: write   # to save the prediction log and scorecard (history/) back to the repo
+
+concurrency:
+  group: daily-report   # one run at a time, so log commits never collide
+
 jobs:
   report:
     runs-on: ubuntu-latest
@@ -30,6 +36,19 @@ jobs:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           AS_OF: ${{ github.event.inputs.as_of }}
         run: python run.py ${AS_OF:+--as-of "$AS_OF"}
+      - name: Save the model's prediction log and scorecard
+        if: always()
+        run: |
+          [ -d history ] || exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add history
+          git diff --cached --quiet && exit 0
+          git commit -q -m "Prediction log and scorecard, $(date -u +%F)"
+          for i in 1 2 3 4; do
+            git pull -q --rebase origin main && git push -q origin HEAD:main && break
+            sleep $((i * 5))
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: report

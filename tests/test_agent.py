@@ -255,7 +255,7 @@ def test_one_guard_back_one_newly_out_roughly_cancel():
     assert hot["plays_today"] is True
 
 
-def test_ensemble_projection_replaces_rule_and_inputs():
+def test_projection_inputs():
     pd = pytest.importorskip("pandas")
     from fantasy_agent.projection import DEFAULT_POINTS, default_points, upcoming_rows
 
@@ -287,8 +287,11 @@ def test_projection_overrides_per_game_value():
     data["projections"] = {pid: 99.0}
     r = analyze(data, cfg())
     fa = next(p for p in r["top_free_agents"] if str(p["id"]) == pid)
-    assert fa["per_game_value"] == 99.0 and fa["source"] == "ensemble"
-    assert "ensemble" in r["model_note"]
+    assert fa["per_game_value"] == 99.0 and fa["source"] == "model"
+    assert "minutes x FP/min" in r["model_note"]
+    data["projections"] = {pid: {"pts": 30.0, "min": 25.0, "fpm": 1.2}}
+    fa = next(p for p in analyze(data, cfg())["top_free_agents"] if str(p["id"]) == pid)
+    assert (fa["per_game_value"], fa["proj_min"], fa["proj_fpm"]) == (30.0, 25.0, 1.2)
 
 
 def test_espn_summary_parses_like_the_season_file():
@@ -325,3 +328,24 @@ def test_fill_from_espn_appends_missing_games(tmp_path, monkeypatch):
     assert projection.fill_from_espn(path, date(2026, 12, 18)) == 1
     assert seen == {"after": date(2026, 12, 14), "through": date(2026, 12, 18), "known": {1}}
     assert sorted(pd.read_parquet(path).game_id) == [1, 2]
+
+
+def test_prediction_log_and_scorecard(tmp_path):
+    pd = pytest.importorskip("pandas")
+    from fantasy_agent import tracking
+
+    log, card = tmp_path / "p.csv", tmp_path / "card.md"
+    feats = pd.DataFrame({"game_date": ["2026-12-18"] * 3, "athlete_id": [1, 2, 3],
+                          "athlete_display_name": ["A", "B", "C"], "team_id": [5, 5, 5],
+                          "pred_min": [30.0, 20.0, 10.0], "pred_fpm": [1.0, 1.0, 1.0],
+                          "pred_pts": [30.0, 20.0, 10.0], "min_l7": [20.0, 20.0, 20.0],
+                          "fpts_l7": [20.0, 20.0, 20.0]})
+    tracking.log_predictions(feats, "2026-12-17", "m", log)
+    tracking.log_predictions(feats.assign(pred_min=[32.0, 20.0, 10.0]), "2026-12-18", "m", log)
+    assert len(pd.read_csv(log)) == 3                       # last prediction per game kept
+    box = pd.DataFrame({"game_date": ["2026-12-18"] * 2, "athlete_id": [1, 2],
+                        "minutes": [32.0, 20.0], "fpts": [32.0, 20.0]})  # C was scratched
+    line = tracking.scorecard(box, "2026-12-18", log, card)
+    assert "2 player-games" in line and "minutes off by 0.0" in line
+    assert "naive 6.0" in line                               # |20-32| and |20-20| -> 6
+    assert "Model scorecard" in card.read_text()

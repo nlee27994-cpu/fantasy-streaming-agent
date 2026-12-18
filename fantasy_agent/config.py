@@ -20,7 +20,7 @@ class Config:
     free_agent_pool: int = 150
     week_ends_on: str = "sunday"
     count_today: bool = True
-    ensemble: bool = True  # backtested model for points per game (points leagues)
+    projections: bool = True  # minutes x FP/min model for points per game (points leagues)
     blend: dict = field(default_factory=dict)
     opportunity: dict = field(default_factory=dict)
     claude: dict = field(default_factory=dict)

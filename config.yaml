@@ -32,9 +32,11 @@ opportunity:
                            # backtest (python -m backtest.run); 0.30 overshot
   max_bump: 10             # cap on extra minutes per game
 
-# Per-game projections from the ensemble that won the backtest (README). Retrained
-# each run on five past seasons; falls back to the rule above if it can't run.
-ensemble: true
+# Per-game points = projected minutes x fantasy points per minute, from models
+# retrained every run on five past seasons plus this season so far (README).
+# Falls back to the rule above if it can't run. Its track record builds up in
+# history/scorecard.md.
+projections: true
 
 claude:
   enabled: true
