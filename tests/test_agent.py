@@ -274,7 +274,7 @@ def test_ensemble_projection_replaces_rule_and_inputs():
         {"id": 1, "pro_team": "LAL", "injury_status": "ACTIVE"},
         {"id": 2, "pro_team": "UTA", "injury_status": "OUT"}],
         "schedule": {"UTA": ["2026-12-03"], "LAL": ["2026-12-02", "2026-12-04"]}}
-    rows = upcoming_rows(box, data, date(2026, 12, 3)).set_index("athlete_id")
+    rows = upcoming_rows(box, data, date(2026, 12, 2)).set_index("athlete_id")
     assert rows.loc[1, "team_id"] == 13 and str(rows.loc[1, "game_date"].date()) == "2026-12-04"
     assert not rows.loc[2, "available"]          # ESPN says out -> absent
     assert rows.loc[3, "available"] and rows.upcoming.all()
@@ -323,5 +323,5 @@ def test_fill_from_espn_appends_missing_games(tmp_path, monkeypatch):
 
     monkeypatch.setattr(espn_box, "recent_rows", fake)
     assert projection.fill_from_espn(path, date(2026, 12, 18)) == 1
-    assert seen == {"after": date(2026, 12, 14), "through": date(2026, 12, 17), "known": {1}}
+    assert seen == {"after": date(2026, 12, 14), "through": date(2026, 12, 18), "known": {1}}
     assert sorted(pd.read_parquet(path).game_id) == [1, 2]

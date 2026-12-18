@@ -39,6 +39,8 @@ def upcoming_rows(box, data: dict, today: date):
     box = box.copy()
     box["abbr"] = box.team_abbreviation.replace(ABBR)
     team_ids = box.drop_duplicates("abbr").set_index("abbr").team_id.to_dict()
+    played_through = {a: str(pd.Timestamp(d).date())
+                      for a, d in box.groupby("abbr").game_date.max().items()}
     players = {str(p["id"]): p for p in data["rostered"] + data["free_agents"]}
 
     # who is on each team now: recent box-score players, moved by ESPN's pro_team
@@ -55,7 +57,10 @@ def upcoming_rows(box, data: dict, today: date):
         abbr = p["pro_team"] if p else r.abbr
         if abbr not in team_ids:
             continue  # free agent / unknown team
-        dates = [d for d in data["schedule"].get(abbr, []) if d >= today.isoformat()]
+        # his team's next game: today or later, and after any game already in
+        # the box scores (an evening run has tonight's finished games)
+        dates = [d for d in data["schedule"].get(abbr, [])
+                 if d >= today.isoformat() and d > played_through.get(abbr, "")]
         if not dates:
             continue
         rows.append({
@@ -78,7 +83,7 @@ def fill_from_espn(path: Path, today: date) -> int:
     box = pd.read_parquet(path)
     last = pd.to_datetime(box.game_date).max().date()
     try:
-        rows = recent_rows(last - timedelta(days=1), today - timedelta(days=1),
+        rows = recent_rows(last - timedelta(days=1), today,  # only finished games
                            set(box.game_id.astype(int)))
     except Exception as e:  # noqa: BLE001 - ESPN down: carry on with the file
         print(f"Couldn't fill recent games from ESPN ({type(e).__name__}: {e})")
@@ -89,8 +94,7 @@ def fill_from_espn(path: Path, today: date) -> int:
         box["game_date"] = box.game_date.astype(str)
         pd.concat([box, new], ignore_index=True).to_parquet(path)
     games = len({r["game_id"] for r in rows})
-    print(f"Season file ends {last}; added {games} newer games from ESPN through "
-          f"{today - timedelta(days=1)}")
+    print(f"Season file ends {last}; added {games} finished games from ESPN through {today}")
     return games
 
 
@@ -113,7 +117,7 @@ def project(data: dict, cfg, folder: Path = Path("data")) -> dict[str, float]:
     raw = raw[raw.season_type == 2]
     box = current.merge(raw[["game_id", "athlete_id", "team_abbreviation"]].drop_duplicates(),
                         on=["game_id", "athlete_id"])
-    box = box[box.game_date < pd.Timestamp(today)]
+    box = box[box.game_date <= pd.Timestamp(today)]
     data["box_through"] = str(box.game_date.max().date())
 
     train = pd.read_parquet(folder / "features.parquet") if (folder / "features.parquet").exists() \
@@ -127,7 +131,7 @@ def project(data: dict, cfg, folder: Path = Path("data")) -> dict[str, float]:
     nxt = upcoming_rows(box, data, today)
     if nxt.empty:
         return {}
-    live = pd.concat([current[current.game_date < pd.Timestamp(today)], nxt], ignore_index=True)
+    live = pd.concat([current[current.game_date <= pd.Timestamp(today)], nxt], ignore_index=True)
     feats = features.build(live)
     feats = feats[feats.game_id < 0]
     feats = feats.dropna(subset=["fpts_l3", "fpts_l7", "fpts_szn", "min_l3", "min_szn"])
