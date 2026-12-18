@@ -289,3 +289,39 @@ def test_projection_overrides_per_game_value():
     fa = next(p for p in r["top_free_agents"] if str(p["id"]) == pid)
     assert fa["per_game_value"] == 99.0 and fa["source"] == "ensemble"
     assert "ensemble" in r["model_note"]
+
+
+def test_espn_summary_parses_like_the_season_file():
+    import json
+    from pathlib import Path
+
+    from fantasy_agent.espn_box import parse_summary
+
+    d = json.loads((Path(__file__).parent / "fixtures/espn_summary_401910117.json").read_text())
+    rows = {r["athlete_display_name"]: r for r in parse_summary(d)}
+    assert len(rows) == 29
+    r = next(iter(rows.values()))
+    assert r["game_id"] == 401910117 and r["season"] == 2027 and r["season_type"] == 2
+    assert str(r["game_date"]) == "2026-12-16"      # 00:00Z = 7 PM Eastern the day before
+    assert {r["team_abbreviation"] for r in rows.values()} == {"BOS", "WSH"}
+    played = [r for r in rows.values() if not r["did_not_play"]]
+    assert all(r["minutes"] >= 0 and r["field_goals_attempted"] >= r["field_goals_made"]
+               for r in played)
+
+
+def test_fill_from_espn_appends_missing_games(tmp_path, monkeypatch):
+    pd = pytest.importorskip("pandas")
+    from fantasy_agent import espn_box, projection
+
+    path = tmp_path / "player_box_2027.parquet"
+    pd.DataFrame([{"game_id": 1, "game_date": "2026-12-15", "athlete_id": 9}]).to_parquet(path)
+    seen = {}
+
+    def fake(after, through, known):
+        seen.update(after=after, through=through, known=known)
+        return [{"game_id": 2, "game_date": date(2026, 12, 17), "athlete_id": 9}]
+
+    monkeypatch.setattr(espn_box, "recent_rows", fake)
+    assert projection.fill_from_espn(path, date(2026, 12, 18)) == 1
+    assert seen == {"after": date(2026, 12, 14), "through": date(2026, 12, 17), "known": {1}}
+    assert sorted(pd.read_parquet(path).game_id) == [1, 2]

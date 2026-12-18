@@ -416,6 +416,8 @@ def analyze(data: dict, cfg) -> dict:
     used = [e for e in my_eval + fas if e["source"] == "ensemble"]
     model_note = (f"per-game points from the backtested ensemble for {len(used)} of "
                   f"{len(my_eval) + len(fas)} players; the rest use the rule"
+                  + (f"; game logs through {data['box_through']}" if data.get("box_through")
+                     else "")
                   if used else "per-game points from the rule (ensemble not used)")
     return {
         "model_note": model_note,

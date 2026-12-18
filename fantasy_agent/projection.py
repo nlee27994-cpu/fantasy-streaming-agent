@@ -15,7 +15,7 @@ model was trained on. Players with fewer than 5 games this season get no
 projection and keep the older rule.
 """
 
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 DEFAULT_POINTS = {"PTS": 1, "3PM": 1, "FGM": 2, "FGA": -1, "FTM": 1, "FTA": -1, "REB": 1,
@@ -68,6 +68,32 @@ def upcoming_rows(box, data: dict, today: date):
     return pd.DataFrame(rows)
 
 
+def fill_from_espn(path: Path, today: date) -> int:
+    """Append finished games the season file is missing (it can lag a day or
+    more) straight from ESPN, through yesterday. Returns games added."""
+    import pandas as pd
+
+    from fantasy_agent.espn_box import recent_rows
+
+    box = pd.read_parquet(path)
+    last = pd.to_datetime(box.game_date).max().date()
+    try:
+        rows = recent_rows(last - timedelta(days=1), today - timedelta(days=1),
+                           set(box.game_id.astype(int)))
+    except Exception as e:  # noqa: BLE001 - ESPN down: carry on with the file
+        print(f"Couldn't fill recent games from ESPN ({type(e).__name__}: {e})")
+        return 0
+    if rows:
+        new = pd.DataFrame(rows)
+        new["game_date"] = new.game_date.astype(str)
+        box["game_date"] = box.game_date.astype(str)
+        pd.concat([box, new], ignore_index=True).to_parquet(path)
+    games = len({r["game_id"] for r in rows})
+    print(f"Season file ends {last}; added {games} newer games from ESPN through "
+          f"{today - timedelta(days=1)}")
+    return games
+
+
 def project(data: dict, cfg, folder: Path = Path("data")) -> dict[str, float]:
     """ESPN player id -> predicted fantasy points in his team's next game."""
     if not default_points(data["scoring"]):
@@ -80,6 +106,7 @@ def project(data: dict, cfg, folder: Path = Path("data")) -> dict[str, float]:
     today = date.fromisoformat(data["today"])
     season = cfg.year
     features.download(folder, features.SEASONS + [season], refresh=(season,))
+    fill_from_espn(folder / f"player_box_{season}.parquet", today)
     hist = features.load(folder)
     current = features.load(folder, [season])
     raw = pd.read_parquet(folder / f"player_box_{season}.parquet")
@@ -87,6 +114,7 @@ def project(data: dict, cfg, folder: Path = Path("data")) -> dict[str, float]:
     box = current.merge(raw[["game_id", "athlete_id", "team_abbreviation"]].drop_duplicates(),
                         on=["game_id", "athlete_id"])
     box = box[box.game_date < pd.Timestamp(today)]
+    data["box_through"] = str(box.game_date.max().date())
 
     train = pd.read_parquet(folder / "features.parquet") if (folder / "features.parquet").exists() \
         else None
