@@ -125,14 +125,46 @@ def fetch_news(league: League, player_ids: list[int], limit: int = 3) -> dict:
     return news
 
 
-def _ir_slots(league: League) -> int | None:
-    """How many IR slots each team has (lineup slot 13), from league settings."""
+def _slot_counts(league: League) -> dict | None:
+    """Lineup slot id -> how many each team has, from league settings."""
     try:
         data = league.espn_request.league_get(params={"view": "mSettings"})
-        counts = data["settings"]["rosterSettings"]["lineupSlotCounts"]
-        return int(counts.get("13", 0))
+        return {str(k): int(v) for k, v in data["settings"]["rosterSettings"]["lineupSlotCounts"].items()}
     except Exception:  # noqa: BLE001 - unknown is fine; the report says so
         return None
+
+
+def _ir_slots(counts: dict | None) -> int | None:
+    """IR is lineup slot 13."""
+    return None if counts is None else counts.get("13", 0)
+
+
+def _starting_slots(counts: dict | None) -> int | None:
+    """Slots whose points count: everything but bench (12) and IR (13)."""
+    return None if counts is None else sum(v for k, v in counts.items() if k not in {"12", "13"})
+
+
+def fetch_matchup(league: League, team_id: int) -> dict | None:
+    """This matchup period: opponent and both scores so far."""
+    try:
+        for b in league.box_scores():
+            home = getattr(b.home_team, "team_id", b.home_team)
+            away = getattr(b.away_team, "team_id", b.away_team)
+            if team_id not in (home, away):
+                continue
+            mine_home = home == team_id
+            opp = b.away_team if mine_home else b.home_team
+            return {
+                "period": league.currentMatchupPeriod,
+                "opponent": getattr(opp, "team_name", None) if opp else None,
+                "my_score": b.home_score if mine_home else b.away_score,
+                "opp_score": b.away_score if mine_home else b.home_score,
+                "espn_my_projected": b.home_projected if mine_home else b.away_projected,
+                "espn_opp_projected": b.away_projected if mine_home else b.home_projected,
+            }
+    except Exception as e:  # noqa: BLE001 - the matchup is a bonus section
+        print(f"Couldn't read the matchup ({type(e).__name__}: {e})")
+    return None
 
 
 def fetch_league_data(cfg: Config, as_of: str | None = None) -> tuple[League, dict]:
@@ -179,6 +211,7 @@ def fetch_league_data(cfg: Config, as_of: str | None = None) -> tuple[League, di
         normalize_player(p, cfg.year)
         for p in league.free_agents(week=period, size=cfg.free_agent_pool)
     ]
+    counts = _slot_counts(league)
     data = {
         "today": plan_day,
         "scoring_period": period,
@@ -186,7 +219,9 @@ def fetch_league_data(cfg: Config, as_of: str | None = None) -> tuple[League, di
         "my_team": {"id": my_team.team_id, "name": my_team.team_name},
         "scoring": _scoring(league),
         "acquisition_limit": league.settings.matchup_acquisition_limit,
-        "ir_slots": _ir_slots(league),
+        "ir_slots": _ir_slots(counts),
+        "starting_slots": _starting_slots(counts),
+        "matchup": fetch_matchup(league, cfg.team_id),
         "schedule": _schedule(league),
         "rostered": rostered,
         "free_agents": free_agents,

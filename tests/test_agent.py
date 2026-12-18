@@ -8,6 +8,7 @@ from fantasy_agent.analyze import analyze, games_between, week_window
 from fantasy_agent.config import (DEFAULT_BLEND, DEFAULT_CLAUDE, DEFAULT_OPPORTUNITY,
                                   Config)
 from fantasy_agent.fetch import normalize_player
+from fantasy_agent.render import render
 
 YEAR = 2027
 CATS = ["PTS", "REB", "AST", "STL", "BLK", "3PM", "FG%", "FT%", "TO"]
@@ -359,3 +360,31 @@ def test_planning_period_uses_the_roster_for_the_planned_day():
     assert planning_period(61, dates, "2026-12-19") == 64   # no games that day: next one
     assert planning_period(62, dates, "2026-12-17") == 62   # never behind ESPN's current
     assert planning_period(61, dates, "2027-05-01") == 61   # past the schedule
+
+
+def test_matchup_projection_counts_only_starters_on_game_days():
+    from fantasy_agent.analyze import project_matchup
+
+    def p(i, pts, team="AAA", status="ACTIVE", slot="BE"):
+        return {"id": i, "name": f"P{i}", "pro_team": team, "injury_status": status,
+                "lineup_slot": slot, "per_game_value": pts}
+    sched = {"AAA": ["2026-12-18", "2026-12-19"], "BBB": ["2026-12-19"]}
+    team = [p(1, 40), p(2, 30), p(3, 20), p(4, 50, status="OUT"), p(5, 60, slot="IR"),
+            p(6, 25, team="BBB", status="DAY_TO_DAY")]
+    r = project_matchup(team, sched, date(2026, 12, 18), date(2026, 12, 19), slots=2)
+    # 12/18: best 2 of 40/30/20 = 70; 12/19: DTD player misses his next game -> 70
+    assert r["points"] == 140.0 and r["days"][0]["benched"] == ["P3"]
+
+
+def test_matchup_section_in_report():
+    data = snapshot()
+    other = next(p["fantasy_team"] for p in data["rostered"]
+                 if p["fantasy_team"] != data["my_team"]["name"])
+    data["matchup"] = {"opponent": other, "my_score": 500.0, "opp_score": 450.0,
+                       "espn_my_projected": -1, "espn_opp_projected": -1}
+    data["starting_slots"] = 10
+    data["scoring"] = {"type": "points", "categories": [], "reverse": [],
+                       "points": {"PTS": 1, "REB": 1, "AST": 2, "STL": 4, "BLK": 4, "TO": -2}}
+    m = analyze(data, cfg())["matchup"]
+    assert m["my_final"] >= 500 and 0 <= m["win_prob"] <= 1
+    assert "This week vs" in render(analyze(data, cfg()), None)

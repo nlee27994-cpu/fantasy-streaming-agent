@@ -348,6 +348,58 @@ def evaluate(player, model, cfg, absences, returns, schedule, start, end,
     return p
 
 
+def project_matchup(players: list[dict], schedule: dict, start: date, end: date,
+                    slots: int) -> dict:
+    """Points a fantasy team should still add from `start` through `end`:
+    each day, its best `slots` healthy players with a game (ESPN only counts
+    starters). OUT players and anyone in an IR slot score nothing; a
+    day-to-day player is assumed to miss his next game."""
+    total, var, days = 0.0, 0.0, []
+    skipped = set()
+    day = start
+    while day <= end:
+        d = day.isoformat()
+        playing = []
+        for p in players:
+            if p["injury_status"] in OUT_STATUSES or p.get("lineup_slot") == "IR":
+                continue
+            if d not in schedule.get(p["pro_team"], []):
+                continue
+            if p["injury_status"] in SHAKY_STATUSES and p["id"] not in skipped:
+                skipped.add(p["id"])
+                continue
+            playing.append(p)
+        best = sorted(playing, key=lambda p: p["per_game_value"], reverse=True)[:slots]
+        pts = sum(p["per_game_value"] for p in best)
+        # game-to-game spread of one player's points: ~8.3 + 0.17 x his average
+        var += sum((8.3 + 0.17 * max(p["per_game_value"], 0)) ** 2 for p in best)
+        days.append({"date": d, "games": len(playing), "counted": len(best),
+                     "points": round(pts, 1),
+                     "benched": [p["name"] for p in playing if p not in best]})
+        total += pts
+        day += timedelta(days=1)
+    return {"points": round(total, 1), "sd": round(var ** 0.5, 1), "days": days}
+
+
+def matchup_outlook(data: dict, mine: list[dict], theirs: list[dict], start: date,
+                    end: date) -> dict | None:
+    m = data.get("matchup")
+    if not m or not m.get("opponent"):
+        return None
+    from math import erf, sqrt
+
+    slots = data.get("starting_slots") or 10
+    me = project_matchup(mine, data["schedule"], start, end, slots)
+    them = project_matchup(theirs, data["schedule"], start, end, slots)
+    my_final = (m["my_score"] or 0) + me["points"]
+    their_final = (m["opp_score"] or 0) + them["points"]
+    sd = sqrt(me["sd"] ** 2 + them["sd"] ** 2) or 1.0
+    win = 0.5 * (1 + erf((my_final - their_final) / (sd * sqrt(2))))
+    return {**m, "slots": slots, "my_remaining": me, "opp_remaining": them,
+            "my_final": round(my_final, 1), "opp_final": round(their_final, 1),
+            "win_prob": round(win, 3), "through": end.isoformat()}
+
+
 def analyze(data: dict, cfg) -> dict:
     today = date.fromisoformat(data["today"])
     start, end = week_window(today, cfg.week_ends_on, cfg.count_today)
@@ -370,6 +422,12 @@ def analyze(data: dict, cfg) -> dict:
 
     mine = [p for p in data["rostered"] if p["fantasy_team"] == data["my_team"]["name"]]
     my_eval = [e for e in map(ev, mine) if e]
+    matchup = None
+    if (data.get("matchup") and data["matchup"].get("opponent")
+            and data["scoring"]["type"] == "points"):  # a z-score sum isn't a score
+        theirs = [p for p in data["rostered"] if p["fantasy_team"] == data["matchup"]["opponent"]]
+        opp_eval = [e for e in map(ev, theirs) if e]
+        matchup = matchup_outlook(data, my_eval, opp_eval, start, end)
     fas = [e for e in map(ev, data["free_agents"]) if e and e["injury_status"] not in OUT_STATUSES]
     fas.sort(key=lambda e: e["week_value"], reverse=True)
 
@@ -444,6 +502,7 @@ def analyze(data: dict, cfg) -> dict:
         "protected": cfg.protected,
         "drop_candidates": drop_pool,
         "my_roster": sorted(my_eval, key=lambda e: e["ros_value"], reverse=True),
+        "matchup": matchup,
         "consider_ir": ir_moves,
         "ir": {"slots": ir_slots, "used_by": in_ir, "free": ir_free,
                "hurt_outside_ir": hurt_on_bench},

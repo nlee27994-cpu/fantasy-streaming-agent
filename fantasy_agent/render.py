@@ -32,6 +32,28 @@ def render(report: dict, advice: str | None) -> str:
     ]
     if advice:
         out += ["## Advice", advice, ""]
+    mu = report.get("matchup")
+    if mu:
+        lead = mu["my_final"] - mu["opp_final"]
+        out += [f"## This week vs {mu['opponent']}",
+                f"- Now: **{mu['my_score']:.1f}** to **{mu['opp_score']:.1f}**",
+                f"- Projected final (through {mu['through']}): **{mu['my_final']:.1f}** to "
+                f"**{mu['opp_final']:.1f}** ({lead:+.1f}); chance you win: "
+                f"**{100 * mu['win_prob']:.0f}%**",
+                f"- Still to come: you +{mu['my_remaining']['points']:.1f}, them "
+                f"+{mu['opp_remaining']['points']:.1f} (best {mu['slots']} with a game each day count)",
+                "", "| Day | Your games (counted) | Your pts | Their games (counted) | Their pts |",
+                "|---|---|---|---|---|"]
+        for a, b in zip(mu["my_remaining"]["days"], mu["opp_remaining"]["days"]):
+            out.append(f"| {a['date']} | {a['games']} ({a['counted']}) | {a['points']:.1f} "
+                       f"| {b['games']} ({b['counted']}) | {b['points']:.1f} |")
+        benched = sorted({n for d in mu["my_remaining"]["days"] for n in d["benched"]})
+        if benched:
+            out.append(f"\nYour players left out on a full day: {', '.join(benched)}")
+        if mu.get("espn_my_projected", -1) not in (-1, None):
+            out.append(f"\n_ESPN's own projection: {mu['espn_my_projected']:.1f} to "
+                       f"{mu['espn_opp_projected']:.1f}_")
+        out.append("")
 
     out.append("## Suggested moves")
     if report["suggested_moves"]:
