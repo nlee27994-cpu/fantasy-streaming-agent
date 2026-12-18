@@ -136,7 +136,8 @@ def project(data: dict, cfg, folder: Path = Path("data")) -> dict[str, float]:
     if nxt.empty:
         return {}
     live = pd.concat([current[current.game_date <= pd.Timestamp(today)], nxt], ignore_index=True)
-    feats = features.build(live, features.last_season_rates(hist)).dropna(subset=need)
+    built = features.build(live, features.last_season_rates(hist))
+    feats = built.dropna(subset=need)
     played = feats[feats.game_id > 0]   # this season's finished games: learn from them
     feats = feats[feats.game_id < 0]    # the games to predict
     if feats.empty:
@@ -157,6 +158,12 @@ def project(data: dict, cfg, folder: Path = Path("data")) -> dict[str, float]:
         data["scorecard"] = tracking.scorecard(current[current.available], data["today"])
     except Exception as e:  # noqa: BLE001 - the report matters more than the log
         print(f"Prediction log skipped ({type(e).__name__}: {e})")
+    try:
+        from fantasy_agent.breakout_tracker import track
+        data["breakouts"] = track(data, raw, current, built[built.game_id > 0], today, season)
+        print(f"Breakout tracker: {len(data['breakouts'])} players")
+    except Exception as e:  # noqa: BLE001 - a bonus section
+        print(f"Breakout tracker skipped ({type(e).__name__}: {e})")
     return {str(a): {"pts": round(float(p), 2), "min": round(float(m), 1),
                      "fpm": round(float(r), 3)}
             for a, p, m, r in zip(feats.athlete_id, feats.pred_pts, mins, rate)}

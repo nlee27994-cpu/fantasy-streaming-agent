@@ -388,3 +388,15 @@ def test_matchup_section_in_report():
     m = analyze(data, cfg())["matchup"]
     assert m["my_final"] >= 500 and 0 <= m["win_prob"] <= 1
     assert "This week vs" in render(analyze(data, cfg()), None)
+
+
+def test_breakout_tracker_section():
+    from fantasy_agent.render import _tracker
+
+    rows = [{"id": i, "name": f"P{i}", "owner": "FA" if i % 2 else "you", "rookie": i == 3,
+             "last_season": None if i == 3 else 15.0, "season": 20.0, "recent": 25.0,
+             "projected": 20.0 + i, "vs_last": 5.0 + i, "vs_season": float(i),
+             "notes": ["min 20 -> 26"]} for i in range(1, 6)]
+    text = "\n".join(_tracker(rows))
+    assert "Breakouts vs last season" in text and "Rookies" in text and "P3" in text
+    assert "Free agents rising: P5" in text

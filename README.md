@@ -165,3 +165,34 @@ season's rate as a starting point is best. That estimate is now an input to the
 FP/min model (`fpm_rate`, `last_rate`); in the full model it trims FP/min error
 slightly (0.3426 -> 0.3414) with points error unchanged, because the trees were
 already weighting recent games. Recency matters for minutes, not much for rate.
+
+### Breakout tracker (`python -m backtest.breakouts`)
+
+Every player, rostered or not, all rookies included. Every 14 days of
+2022-23 .. 2025-26, each variant uses only earlier games to project the next
+60 days, and is scored on its top 15 (walk-forward; learned variants train on
+earlier seasons only):
+
+| Variant | Breakout vs last season: top-15 real % | Still rising: top-15 gain vs hot hand | Error, players whose level moved |
+|---|---|---|---|
+| Retention-weighted minutes x FP/min (live) | **69%** | +0.63 [-0.12, +1.42] | **4.48** |
+| Recent minutes x steadied FP/min | 68% | **+1.05 [+0.45, +1.65]** | 4.70 |
+| Learned (boosted trees), all signals | 63% | +1.13 [-0.01, +2.31] | 4.58 |
+| Injury-aware (discount minutes seen only while teammates sit) | 66% | -0.53 | 4.71 |
+| Hot hand (last 10 games) | 67% | 0 | 5.41 |
+| Season average | 63% | -2.99 | 4.68 |
+
+What sticks, over the next 60 days, of a minutes jump:
+- rookies / 2nd-year players keep about 85-90%; veterans about 70-78%
+- injury-fueled veteran gains keep ~70%; when the injured teammates actually
+  came back (494 cases) players kept a median 62% of the gain, 73% if their
+  FP/min had also risen, 56% if it hadn't
+- passing someone in the rotation and "healthy-game minutes" were too noisy to
+  help; FP/min rising and youth are the signals that minutes will stick
+
+Named breakouts (Jalen Johnson 2023-24, Nickeil Alexander-Walker 2025-26, Dyson
+Daniels, Ryan Rollins, Reed Sheppard, Christian Braun, Coby White, Ajay
+Mitchell, ...) are flagged at the first checkpoint (4 weeks in) by every
+variant. The variants differ on false alarms: late-season tank minutes (Dalano
+Banton 2023-24, Gui Santos 2025-26) fool the hot hand in Feb/Mar; the learned
+variants mostly don't.

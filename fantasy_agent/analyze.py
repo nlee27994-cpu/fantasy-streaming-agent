@@ -503,6 +503,7 @@ def analyze(data: dict, cfg) -> dict:
         "drop_candidates": drop_pool,
         "my_roster": sorted(my_eval, key=lambda e: e["ros_value"], reverse=True),
         "matchup": matchup,
+        "breakout_tracker": data.get("breakouts"),
         "consider_ir": ir_moves,
         "ir": {"slots": ir_slots, "used_by": in_ir, "free": ir_free,
                "hurt_outside_ir": hurt_on_bench},

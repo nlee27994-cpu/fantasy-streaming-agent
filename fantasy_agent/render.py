@@ -22,6 +22,36 @@ def _table(players: list[dict], show_team: bool = True) -> str:
     return head + "\n".join(rows)
 
 
+def _tracker(rows: list[dict]) -> list[str]:
+    """Breakout tracker: all players, three lists."""
+    def table(title, players, key):
+        lines = ["", f"### {title}",
+                 "| Player | Owner | Last szn | Season | Last 10 | Next 60 days | Change | Why |",
+                 "|---|---|---|---|---|---|---|---|"]
+        for p in players:
+            last = "rookie" if p["last_season"] is None else p["last_season"]
+            lines.append(f"| {p['name']} | {p['owner']} | {last} | {p['season']} | {p['recent']} "
+                         f"| **{p['projected']}** | {p[key]:+.1f} | {'; '.join(p['notes'])} |")
+        return lines
+
+    relevant = [p for p in rows if p["projected"] >= 18]
+    out = ["", "## Breakout tracker (every player; projected FP/G for the next 60 days)"]
+    out += table("Breakouts vs last season (rookies: vs their first games)",
+                 sorted([p for p in relevant if p["vs_last"] is not None],
+                        key=lambda p: p["vs_last"], reverse=True)[:12], "vs_last")
+    out += table("Still rising: should beat his season average from here",
+                 sorted(relevant, key=lambda p: p["vs_season"], reverse=True)[:10], "vs_season")
+    out += table("Rookies, best projected",
+                 sorted([p for p in rows if p["rookie"]], key=lambda p: p["projected"],
+                        reverse=True)[:8], "vs_season")
+    fa = [p for p in relevant if p["owner"] == "FA" and p["vs_season"] >= 2]
+    if fa:
+        out.append("\nFree agents rising: " + ", ".join(
+            f"{p['name']} ({p['projected']}, {p['vs_season']:+.1f})"
+            for p in sorted(fa, key=lambda p: p["vs_season"], reverse=True)[:6]))
+    return out
+
+
 def render(report: dict, advice: str | None) -> str:
     out = [
         f"# {report['my_team']}: daily streaming report, {report['today']}",
@@ -75,7 +105,10 @@ def render(report: dict, advice: str | None) -> str:
     out.append("Why they rank:")
     for p in report["top_free_agents"][:5]:
         out.append(f"- **{p['name']}**: " + "; ".join(p["reasons"]))
-    if report.get("breakout_candidates"):
+    bt = report.get("breakout_tracker")
+    if bt:
+        out += _tracker(bt)
+    elif report.get("breakout_candidates"):
         out += ["", "## Breakout watch (sustained over the last 2-4 weeks)",
                 "| Player | Team | Pos | MPG 30 days / Szn | Value recent / Szn | Note |",
                 "|---|---|---|---|---|---|"]
