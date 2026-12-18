@@ -266,7 +266,7 @@ class Stack:
 # ---------------------------------------------------------------------------
 # Round 3: minutes x fantasy points per minute, learned separately.
 
-RATE_EXTRA = ["fpm_ewm4", "fpm_ewm8"]
+RATE_EXTRA = ["fpm_ewm4", "fpm_ewm8", "fpm_rate", "last_rate"]
 
 
 def _with_rates(df):

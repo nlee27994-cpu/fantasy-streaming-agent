@@ -105,8 +105,35 @@ def _game_context(df: pd.DataFrame) -> pd.DataFrame:
 
 EWM_HALFLIVES = (2, 4, 8, 16)
 
+# Fantasy points per minute: half-life 20 games, shrunk toward last season's
+# rate by 100 phantom minutes (best of 85 settings, backtest/rate_weights.py)
+RATE_HALF_LIFE, RATE_K, LAST_SEASON_MIN = 20, 100, 300
+POSITION_RATE = {"C": 1.138, "F": 0.938, "G": 0.954, "W": 0.95}  # 2021-25 averages
 
-def _player_history(df: pd.DataFrame) -> pd.DataFrame:
+
+def decayed_sums(x: np.ndarray, groups: np.ndarray, h) -> np.ndarray:
+    """Per group, the sum of EARLIER values weighted 0.5**(games ago / h)."""
+    from scipy.signal import lfilter
+
+    lam = 1.0 if h is None else 0.5 ** (1.0 / h)
+    out = np.empty(len(x), dtype=float)
+    starts = np.r_[0, np.flatnonzero(np.diff(groups)) + 1, len(x)]
+    for a, b in zip(starts[:-1], starts[1:]):
+        incl = lfilter([1.0], [1.0, -lam], x[a:b])  # S_t = lam*S_(t-1) + x_t
+        out[a:b] = np.r_[0.0, incl[:-1]]
+    return out
+
+
+def last_season_rates(df: pd.DataFrame) -> pd.DataFrame:
+    """(season, athlete_id, last_rate): his FP/min over the PREVIOUS season,
+    if he played 300+ minutes in it."""
+    played = df[df.available & ~df.dnp & (df.minutes > 0)]
+    s = played.groupby(["season", "athlete_id"]).agg(f=("fpts", "sum"), m=("minutes", "sum"))
+    r = (s.f / s.m).where(s.m >= LAST_SEASON_MIN).dropna().rename("last_rate").reset_index()
+    return r.assign(season=r.season + 1)
+
+
+def _player_history(df: pd.DataFrame, last_rates: pd.DataFrame) -> pd.DataFrame:
     """Per-player stats over his own earlier appearances this season (any
     team). shift(1) keeps the target game out of its own features."""
     # An "upcoming" row (the live agent's not-yet-played game) has no stats of
@@ -127,6 +154,14 @@ def _player_history(df: pd.DataFrame) -> pd.DataFrame:
     out["min_total"] = g["minutes"].transform(lambda s: s.shift(1).expanding().sum())
     out["fpts_sd"] = g["fpts"].transform(lambda s: s.shift(1).expanding().std())
     out["apps"] = g.cumcount()  # appearances before this one
+    key = (played.season.astype(np.int64) * 10_000_000 + played.athlete_id.astype(np.int64)).to_numpy()
+    sf = decayed_sums(played.fpts.to_numpy(float), key, RATE_HALF_LIFE)
+    sm = decayed_sums(played.minutes.to_numpy(float), key, RATE_HALF_LIFE)
+    lr = played[["season", "athlete_id"]].merge(last_rates, on=["season", "athlete_id"],
+                                                how="left").last_rate.to_numpy()
+    out["last_rate"] = lr
+    prior = np.where(np.isnan(lr), played.pos.map(POSITION_RATE).fillna(0.95).to_numpy(), lr)
+    out["fpm_rate"] = (sf + RATE_K * prior) / (sm + RATE_K)
     return out
 
 
@@ -157,7 +192,11 @@ def _week_targets(df: pd.DataFrame) -> pd.DataFrame:
     return wk, pd.concat(counts)
 
 
-def build(df: pd.DataFrame) -> pd.DataFrame:
+def build(df: pd.DataFrame, last_rates: pd.DataFrame | None = None) -> pd.DataFrame:
+    """last_rates: previous-season FP/min per player; computed from `df` when
+    it holds the earlier seasons (the backtest), passed in by the live agent."""
+    if last_rates is None:
+        last_rates = last_season_rates(df)
     rows = []
     for (season, team), tg in df.groupby(["season", "team_id"]):
         games = tg.drop_duplicates("game_id").sort_values("game_date")["game_id"].tolist()
@@ -228,7 +267,7 @@ def build(df: pd.DataFrame) -> pd.DataFrame:
                 rows.append(f)
     feats = pd.DataFrame(rows)
 
-    hist = _player_history(df)
+    hist = _player_history(df, last_rates)
     target = df[df.available][["season", "game_id", "athlete_id", "athlete_display_name",
                                "pos", "minutes", "fpts", "game_date"]]
     out = feats.merge(target, on=["season", "game_id", "athlete_id"], how="inner")

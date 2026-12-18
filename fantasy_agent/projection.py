@@ -26,9 +26,9 @@ DEFAULT_POINTS = {"PTS": 1, "3PM": 1, "FGM": 2, "FGA": -1, "FTM": 1, "FTA": -1, 
 ABBR = {"GS": "GSW", "NO": "NOP", "NY": "NYK", "PHI": "PHL", "PHX": "PHO", "SA": "SAS",
         "UTAH": "UTA", "WSH": "WAS"}
 OUT = {"OUT", "INJURY_RESERVE", "SUSPENSION"}
-RECENT_TEAM_GAMES = 15
+RECENT_TEAM_GAMES = 15  # box-score players seen this recently count as on the team
 CURRENT_WEIGHT = 3.0  # this season's games vs. past seasons' when retraining
-MODEL_NAME = "minutes-x-rate-v1"  # box-score players seen this recently count as on the team
+MODEL_NAME = "minutes-x-rate-v2"  # v2: recency-weighted FP/min inputs
 
 
 def default_points(scoring: dict) -> bool:
@@ -136,7 +136,7 @@ def project(data: dict, cfg, folder: Path = Path("data")) -> dict[str, float]:
     if nxt.empty:
         return {}
     live = pd.concat([current[current.game_date <= pd.Timestamp(today)], nxt], ignore_index=True)
-    feats = features.build(live).dropna(subset=need)
+    feats = features.build(live, features.last_season_rates(hist)).dropna(subset=need)
     played = feats[feats.game_id > 0]   # this season's finished games: learn from them
     feats = feats[feats.game_id < 0]    # the games to predict
     if feats.empty:

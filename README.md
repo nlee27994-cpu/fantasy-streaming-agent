@@ -147,3 +147,21 @@ hard to beat. Every run logs its predictions to `history/predictions.csv` and
 grades past ones in `history/scorecard.md` (by week, next to a naive guess), so
 you can watch whether it keeps improving. Both files are public, like the repo;
 they list NBA players' projections, not your roster.
+
+### How much should points per minute favor recent games? (`python -m backtest.rate_weights`)
+
+85 ways of estimating a player's FP/min from his earlier games, scored on the
+next game (minutes-weighted), chosen on 2021-25 and checked on 2025-26:
+
+| Setting | 2021-25 error | 2025-26 error |
+|---|---|---|
+| Half-life 20 games, shrunk to last season's rate by 100 min (chosen) | 0.3337 | 0.3434 |
+| Season to date, no recency | 0.3384 | 0.3488 |
+| Half-life 5 games | 0.3428 | 0.3547 |
+| Half-life 2 games | 0.3573 | 0.3699 |
+
+FP/min is mostly skill: heavy recency chases noise. Mild recency plus last
+season's rate as a starting point is best. That estimate is now an input to the
+FP/min model (`fpm_rate`, `last_rate`); in the full model it trims FP/min error
+slightly (0.3426 -> 0.3414) with points error unchanged, because the trees were
+already weighting recent games. Recency matters for minutes, not much for rate.
