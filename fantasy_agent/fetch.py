@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 
 from espn_api.basketball import League
 from espn_api.basketball.constant import PRO_TEAM_MAP, STATS_MAP
+from espn_api.basketball.player import Player
 from espn_api.requests.espn_requests import ESPNAccessDenied
 
 from .config import Config
@@ -82,6 +83,33 @@ def _schedule(league: League) -> dict:
     return out
 
 
+def period_dates(league: League) -> dict[int, str]:
+    """ESPN scoring period (one per day) -> its Eastern date, from game times."""
+    out = {}
+    for periods in (league.pro_schedule or {}).values():
+        for period, games in periods.items():
+            for g in games:
+                ts = datetime.fromtimestamp(g["date"] / 1000, tz=timezone.utc)
+                out.setdefault(int(period), ts.astimezone(EASTERN).date().isoformat())
+    return out
+
+
+def planning_period(current: int, dates: dict[int, str], plan_day: str) -> int:
+    """The scoring period whose rosters apply on `plan_day`: that day's
+    period, or the next one with games. Never earlier than ESPN's current one."""
+    later = [p for p, d in dates.items() if d >= plan_day]
+    return max(current, min(later)) if later else current
+
+
+def rosters_for_period(league: League, period: int) -> dict[int, list]:
+    """Team id -> its roster (Player objects) for one scoring period. Adds and
+    drops made after a day's games lock show up only in the next period."""
+    data = league.espn_request.league_get(params={"view": "mRoster", "scoringPeriodId": period})
+    return {t["id"]: [Player(e, league.year, league.pro_schedule)
+                      for e in t.get("roster", {}).get("entries", [])]
+            for t in data.get("teams", [])}
+
+
 def fetch_news(league: League, player_ids: list[int], limit: int = 3) -> dict:
     """Player id -> latest few ESPN headlines. Best effort: news is a bonus."""
     news = {}
@@ -107,7 +135,7 @@ def _ir_slots(league: League) -> int | None:
         return None
 
 
-def fetch_league_data(cfg: Config) -> tuple[League, dict]:
+def fetch_league_data(cfg: Config, as_of: str | None = None) -> tuple[League, dict]:
     try:
         league = League(
             league_id=cfg.league_id, year=cfg.year, espn_s2=cfg.espn_s2, swid=cfg.swid
@@ -128,16 +156,32 @@ def fetch_league_data(cfg: Config) -> tuple[League, dict]:
         ids = ", ".join(f"{t.team_id}={t.team_name}" for t in league.teams)
         raise SystemExit(f"team_id {cfg.team_id} not found. Teams in this league: {ids}")
 
+    # Read rosters and free agents for the day being planned: a move made
+    # tonight is on ESPN's roster for tomorrow, not today.
+    today = datetime.now(EASTERN).date().isoformat()
+    plan_day = as_of or today
+    period = planning_period(league.scoringPeriodId, period_dates(league), plan_day)
+    rosters = {t.team_id: t.roster for t in league.teams}
+    if period != league.scoringPeriodId:
+        try:
+            rosters = {**rosters, **rosters_for_period(league, period)}
+            print(f"Rosters as of ESPN scoring period {period} ({plan_day}); "
+                  f"current is {league.scoringPeriodId}")
+        except Exception as e:  # noqa: BLE001 - fall back to today's rosters
+            print(f"Couldn't read rosters for period {period} ({type(e).__name__}: {e})")
+            period = league.scoringPeriodId
     rostered = [
         normalize_player(p, cfg.year, fantasy_team=t.team_name)
         for t in league.teams
-        for p in t.roster
+        for p in rosters.get(t.team_id, t.roster)
     ]
     free_agents = [
-        normalize_player(p, cfg.year) for p in league.free_agents(size=cfg.free_agent_pool)
+        normalize_player(p, cfg.year)
+        for p in league.free_agents(week=period, size=cfg.free_agent_pool)
     ]
     data = {
-        "today": datetime.now(EASTERN).date().isoformat(),
+        "today": plan_day,
+        "scoring_period": period,
         "league_name": league.settings.name,
         "my_team": {"id": my_team.team_id, "name": my_team.team_name},
         "scoring": _scoring(league),

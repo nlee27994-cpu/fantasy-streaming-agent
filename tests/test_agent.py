@@ -349,3 +349,13 @@ def test_prediction_log_and_scorecard(tmp_path):
     assert "2 player-games" in line and "minutes off by 0.0" in line
     assert "naive 6.0" in line                               # |20-32| and |20-20| -> 6
     assert "Model scorecard" in card.read_text()
+
+
+def test_planning_period_uses_the_roster_for_the_planned_day():
+    from fantasy_agent.fetch import planning_period
+
+    dates = {60: "2026-12-16", 61: "2026-12-17", 62: "2026-12-18", 64: "2026-12-20"}
+    assert planning_period(61, dates, "2026-12-18") == 62   # tonight's adds count tomorrow
+    assert planning_period(61, dates, "2026-12-19") == 64   # no games that day: next one
+    assert planning_period(62, dates, "2026-12-17") == 62   # never behind ESPN's current
+    assert planning_period(61, dates, "2027-05-01") == 61   # past the schedule

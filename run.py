@@ -33,7 +33,7 @@ def main():
         data = json.loads(Path(args.snapshot).read_text())
     else:
         from fantasy_agent.fetch import fetch_league_data
-        league, data = fetch_league_data(cfg)
+        league, data = fetch_league_data(cfg, args.as_of)
         if args.save_snapshot:
             Path(args.save_snapshot).write_text(json.dumps(data))
 
