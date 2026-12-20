@@ -24,14 +24,15 @@ def _table(players: list[dict], show_team: bool = True) -> str:
 
 def _tracker(rows: list[dict]) -> list[str]:
     """Breakout tracker: all players, three lists."""
-    def table(title, players, key):
+    def table(title, players, key, proj="projected"):
         lines = ["", f"### {title}",
                  "| Player | Owner | Last szn | Season | Last 10 | Next 60 days | Change | Why |",
                  "|---|---|---|---|---|---|---|---|"]
         for p in players:
-            last = "rookie" if p["last_season"] is None else p["last_season"]
+            last = (p["last_season"] if p["last_season"] is not None
+                    else "rookie" if p["rookie"] else "-")
             lines.append(f"| {p['name']} | {p['owner']} | {last} | {p['season']} | {p['recent']} "
-                         f"| **{p['projected']}** | {p[key]:+.1f} | {'; '.join(p['notes'])} |")
+                         f"| **{p[proj]}** | {p[key]:+.1f} | {'; '.join(p['notes'])} |")
         return lines
 
     relevant = [p for p in rows if p["projected"] >= 18]
@@ -49,6 +50,25 @@ def _tracker(rows: list[dict]) -> list[str]:
         out.append("\nFree agents rising: " + ", ".join(
             f"{p['name']} ({p['projected']}, {p['vs_season']:+.1f})"
             for p in sorted(fa, key=lambda p: p["vs_season"], reverse=True)[:6]))
+
+    # declining: players who matter (20+ FP/G), biggest projected drop first
+    out += ["", "## Declining players (every player at 20+ FP/G; projected FP/G for the next 60 days)"]
+    down = [p for p in rows if p.get("projected_down") is not None]
+    out += table("Down vs last season (still 18+ FP/G now)",
+                 sorted([p for p in down if p["down_vs_last"] is not None
+                         and p["last_season"] is not None and p["last_season"] >= 20
+                         and p["season"] >= 18],
+                        key=lambda p: p["down_vs_last"])[:12], "down_vs_last", "projected_down")
+    out += table("Falling from here: should come in under his season average",
+                 sorted([p for p in down if p["season"] >= 20],
+                        key=lambda p: p["down_vs_season"])[:10], "down_vs_season",
+                 "projected_down")
+    mine = [p for p in down if p["owner"] == "you" and p["season"] >= 15
+            and p["down_vs_season"] <= -2]
+    if mine:
+        out.append("\nYour players trending down: " + ", ".join(
+            f"{p['name']} ({p['projected_down']}, {p['down_vs_season']:+.1f})"
+            for p in sorted(mine, key=lambda p: p["down_vs_season"])))
     return out
 
 

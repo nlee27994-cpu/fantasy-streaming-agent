@@ -11,7 +11,9 @@ on:
         default: ""
 
 permissions:
-  contents: write   # to save the prediction log and scorecard (history/) back to the repo
+  contents: write   # to save the prediction log, scorecard and reports (history/) back to the repo
+  pages: write      # to publish the website
+  id-token: write   # required by the Pages deploy
 
 concurrency:
   group: daily-report   # one run at a time, so log commits never collide
@@ -20,6 +22,9 @@ jobs:
   report:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -40,15 +45,30 @@ jobs:
         if: always()
         run: |
           [ -d history ] || exit 0
+          if ls reports/*.md >/dev/null 2>&1; then mkdir -p history/reports && cp reports/*.md history/reports/; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add history
           git diff --cached --quiet && exit 0
-          git commit -q -m "Prediction log and scorecard, $(date -u +%F)"
+          git commit -q -m "Daily report, prediction log and scorecard, $(date -u +%F)"
           for i in 1 2 3 4; do
             git pull -q --rebase origin main && git push -q origin HEAD:main && break
             sleep $((i * 5))
           done
+      - name: Build the website
+        if: always()
+        run: python -m fantasy_agent.site history/reports site
+      # needs Settings > Pages > Source: GitHub Actions (once); until then these
+      # two steps fail without failing the run
+      - uses: actions/upload-pages-artifact@v3
+        if: always()
+        continue-on-error: true
+        with:
+          path: site
+      - id: deploy
+        if: always()
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
       - uses: actions/upload-artifact@v4
         with:
           name: report

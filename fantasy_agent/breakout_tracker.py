@@ -4,11 +4,16 @@ per game = (his earlier minutes + the share of his recent minutes change that
 players like him kept) x his steadied FP/min. "Players like him" = gain or
 loss, injury-fueled or not, rookie/second-year or veteran, learned from
 2022-23 .. 2025-26.
+
+Declining players use the variant that won backtest/declines.py: the same
+retention-weighted minutes x FP/min pulled part of the way (fit, ~20%) back
+toward his prior FP/min, because a hot shooting rate is the best warning
+sign of a fall.
 """
 
 import pandas as pd
 
-from backtest import breakouts, features
+from backtest import breakouts, declines
 
 
 def _owner(data: dict) -> dict:
@@ -23,7 +28,8 @@ def track(data: dict, raw_current: pd.DataFrame, current: pd.DataFrame,
     hist_g = breakouts.games()                    # finished seasons (data/ folder)
     last = breakouts.season_lines(hist_g)
     learn = breakouts.history_snapshots(hist_g, last, [2023, 2024, 2025, 2026])
-    model = breakouts.Retention().fit(learn)
+    falls = declines.RetentionReverted().fit(learn)
+    model = falls.ret
 
     first = hist_g.groupby("athlete_id").season.min()
     g = breakouts.assemble(raw_current, current, live_feats, first)
@@ -32,6 +38,7 @@ def track(data: dict, raw_current: pd.DataFrame, current: pd.DataFrame,
     if snap.empty:
         return []
     snap["proj"] = model(snap).to_numpy()
+    snap["proj_dn"] = falls(snap).to_numpy()
     owners, mine = _owner(data), data["my_team"]["name"]
     out = []
     for _, r in snap.iterrows():
@@ -57,6 +64,9 @@ def track(data: dict, raw_current: pd.DataFrame, current: pd.DataFrame,
             notes.append(f"{r.return_mpg:.0f} min after a teammate returned")
         if pd.notna(r.d_min) and abs(r.d_min) >= 2 and not r.traded:
             notes.append(f"similar players kept {model.share.get(key, 0.7):.0%} of the change")
+        prior = next((x for x in (r.ls_fpm, r.e_fpm) if pd.notna(x)), None)
+        if prior and r.fpm_steady - prior >= 0.08:
+            notes.append(f"FP/min running hot vs {prior:.2f} before")
         if r.rookie_flag:
             notes.append("rookie")
         elif r.second:
@@ -71,6 +81,10 @@ def track(data: dict, raw_current: pd.DataFrame, current: pd.DataFrame,
             "projected": round(r.proj, 1),
             "vs_last": None if pd.isna(r.baseline) else round(r.proj - r.baseline, 1),
             "vs_season": round(r.proj - r.s_fpg, 1),
+            "projected_down": None if pd.isna(r.proj_dn) else round(r.proj_dn, 1),
+            "down_vs_last": None if pd.isna(r.baseline) or pd.isna(r.proj_dn)
+            else round(r.proj_dn - r.baseline, 1),
+            "down_vs_season": None if pd.isna(r.proj_dn) else round(r.proj_dn - r.s_fpg, 1),
             "notes": notes,
         })
     return out

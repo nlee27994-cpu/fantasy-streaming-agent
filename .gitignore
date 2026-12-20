@@ -3,3 +3,4 @@ __pycache__/
 reports/*.md
 data/
 !reports/.gitkeep
+site/

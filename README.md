@@ -27,8 +27,12 @@ then tells you who to stream and who to drop. It pays special attention to
    write a short report: moves today, a watch list and roster notes. Claude
    can overrule the simple rule, for example when an injured starter is about
    to return.
-5. **Delivers it** to the GitHub Actions run page, and to Discord if you set a
-   webhook.
+5. **Delivers it** to the GitHub Actions run page, to Discord if you set a
+   webhook, and to the website: https://nlee27994-cpu.github.io/fantasy-streaming-agent/
+   (latest report, plus every earlier day under "All days"). Sections: suggested
+   moves, best free agents, this week's matchup, breakout tracker (breakouts,
+   still rising, rookies), **declining players**, drop candidates and your roster.
+   Click a column heading to sort.
 
 ## Setup (about 10 minutes)
 
@@ -86,6 +90,11 @@ run's summary page, and anyone can open the Actions tab of a public repository.
 They show your roster and the moves suggested. To keep them to yourself, make
 the repository private (Settings, General, Danger Zone, Change visibility);
 scheduled runs still work there.
+
+The website is public too: it shows your roster, the suggested moves and the
+other teams' names in the "Owner" column. GitHub Pages from a private
+repository needs a paid GitHub plan; on the free plan, making the repository
+private takes the website down.
 
 ## Backtest: checking the model against 5 past seasons
 
@@ -199,3 +208,32 @@ Mitchell, ...) are flagged at the first checkpoint (4 weeks in) by every
 variant. The variants differ on false alarms: late-season tank minutes (Dalano
 Banton 2023-24, Gui Santos 2025-26) fool the hot hand in Feb/Mar; the learned
 variants mostly don't.
+
+### Declining players (`python -m backtest.declines`)
+
+The breakout checkpoints turned around: who will score LESS over the next 60
+days? Two questions, scored walk-forward on 2023-24 .. 2025-26, ranking the
+players who matter (20+ FP/G) by projected change and grading the 15 lowest at
+each checkpoint:
+
+| Variant | Decline vs last season: real % (6+ FP/G down) | actual change | Falling from season avg: real % (5+ down) | actual change |
+|---|---|---|---|---|
+| **Retention minutes x FP/min, 20% reverted to prior** (live) | 70.9 | -9.30 | **41.5** | **-4.13** |
+| Retention-weighted minutes x FP/min | 71.4 | **-9.35** | 37.8 | -3.61 |
+| Blend: retention + learned | **72.4** | -9.20 | 36.5 | -3.33 |
+| Recent minutes x FP/min reverted to prior | 67.7 | -9.03 | 39.8 | -3.80 |
+| Learned (gradient boosting), all signals | 68.4 | -8.65 | 35.3 | -2.87 |
+| Drop classifier (learns P(real drop) directly) | 61.7 | -7.88 | 30.1 | -2.36 |
+| Cold hand (last 10 games) | 65.2 | -8.73 | 25.9 | -2.04 |
+| Season average | 68.9 | -9.12 | 20.5 | -1.01 |
+
+The live pick finds falls 2.1 FP/G bigger than the cold hand [95% CI +1.5,
++2.8] and is within noise of the best on decline vs last season. The pull-back
+share (20%) is fit on earlier seasons only. What preceded a fall (base rate
+19%): FP/min running 0.10+ above his prior (30% fell), season average 5+ over
+last season (30%), minutes down 3+ (26%), moved to the bench (26%). Cold
+shooters fell less often than average (13%): they tend to bounce back.
+
+The report shows two lists: down vs last season (among players still at 18+
+FP/G, so the ones who already collapsed don't fill it) and falling from here
+(vs this season's average), plus your own players trending down.

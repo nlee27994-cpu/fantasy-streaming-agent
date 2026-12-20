@@ -400,3 +400,38 @@ def test_breakout_tracker_section():
     text = "\n".join(_tracker(rows))
     assert "Breakouts vs last season" in text and "Rookies" in text and "P3" in text
     assert "Free agents rising: P5" in text
+
+
+def test_declining_section():
+    from fantasy_agent.render import _tracker
+
+    rows = [{"id": i, "name": f"P{i}", "owner": "you" if i == 1 else "FA", "rookie": False,
+             "last_season": 30.0, "season": 25.0, "recent": 24.0, "projected": 24.0,
+             "vs_last": -6.0, "vs_season": -1.0, "projected_down": 25.0 - i,
+             "down_vs_last": -5.0 - i, "down_vs_season": -float(i), "notes": []}
+            for i in range(1, 5)]
+    rows.append({**rows[0], "id": 9, "name": "Gone", "season": 10.0, "down_vs_last": -25.0})
+    text = "\n".join(_tracker(rows))
+    assert "Declining players" in text and "Falling from here" in text
+    decl = text[text.index("Down vs last season"):text.index("Falling from here")]
+    assert decl.index("P4") < decl.index("P1") and "Gone" not in decl  # already collapsed
+    assert "Your players" not in text or "P1" in text
+
+
+def test_site_builds_pages(tmp_path):
+    from fantasy_agent.site import build
+
+    rep = tmp_path / "r"
+    rep.mkdir()
+    for d in ("2026-12-19", "2026-12-20"):
+        (rep / f"{d}.md").write_text(
+            f"# Team <b>x</b>: daily streaming report, {d}\n_meta_\n\n## Suggested moves\n- Add **A**\n\n"
+            "## Declining players\n| Player | Change |\n|---|---|\n| P | -3.0 |\n")
+    out = build(rep, tmp_path / "site")
+    page = out.read_text()
+    assert "2026-12-20" in page and 'id="declining-players"' in page
+    assert "<b>x</b>" not in page and 'class="neg"' in page and "<table>" in page
+    assert (tmp_path / "site" / "days" / "2026-12-19.html").exists()
+    assert "2026-12-19" in (tmp_path / "site" / "archive.html").read_text()
+    assert build(tmp_path / "none", tmp_path / "empty") is None
+    assert (tmp_path / "empty" / "index.html").exists()
