@@ -105,6 +105,11 @@ def render(report: dict, advice: str | None) -> str:
                        f"{mu['espn_opp_projected']:.1f}_")
         out.append("")
 
+    tr = report.get("trade")
+    if tr:
+        from fantasy_agent.trade import render as trade_render
+        out += trade_render(tr["vals"], tr["repl"], tr["star"], tr["deals"]) + [""]
+
     out.append("## Suggested moves")
     if report["suggested_moves"]:
         out += [f"- Add **{m['add']}**, drop **{m['drop']}** (+{m['week_gain']} this week, "

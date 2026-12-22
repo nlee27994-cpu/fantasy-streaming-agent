@@ -435,3 +435,23 @@ def test_site_builds_pages(tmp_path):
     assert "2026-12-19" in (tmp_path / "site" / "archive.html").read_text()
     assert build(tmp_path / "none", tmp_path / "empty") is None
     assert (tmp_path / "empty" / "index.html").exists()
+
+
+def test_trade_packages_help_me_and_stay_fair():
+    from fantasy_agent import trade
+
+    def e(i, team, ros, status="ACTIVE"):
+        return {"id": i, "name": f"P{i}", "fantasy_team": team, "pro_team": "X",
+                "positions": ["C"], "injury_status": status, "ros_value": ros}
+
+    me = [e(1, "me", 55.0)] + [e(10 + k, "me", 27.0 - k) for k in range(5)]
+    them = [e(20, "A", 40.0), e(21, "A", 38.0), e(22, "A", 30.0), e(23, "A", 26.0),
+            e(24, "A", 25.0)]
+    fas = [e(90 + k, None, 26.0 - k) for k in range(4)]
+    vals, repl = trade.player_values(me + them, None, fas)
+    assert repl == 24.0
+    deals = trade.packages(vals, "me", 1)
+    assert deals and all(d["my_gain"] > 0 and d["their_gain"] >= trade.THEIR_FLOOR for d in deals)
+    assert all(1 in d["give"] for d in deals)
+    text = "\n".join(trade.render(vals, repl, 1, deals))
+    assert "Trade ideas for P1" in text and "P20" in text

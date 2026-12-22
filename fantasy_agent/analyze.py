@@ -459,6 +459,20 @@ def analyze(data: dict, cfg) -> dict:
         })
         used.add(drop["id"])
 
+    trade = None
+    if data.get("trade_for"):
+        from fantasy_agent import trade as trades
+        league = my_eval + [e for e in map(ev, data["rostered"])
+                            if e and e["fantasy_team"] != data["my_team"]["name"]]
+        target = norm_name(data["trade_for"])
+        star = next((e for e in my_eval if norm_name(e["name"]) == target), None)
+        if star is None:
+            print(f"Trade ideas skipped: {data['trade_for']} is not on your roster")
+        else:
+            vals, repl = trades.player_values(league, data.get("breakouts"), fas)
+            trade = {"vals": vals, "repl": repl, "star": star["id"],
+                     "deals": trades.packages(vals, data["my_team"]["name"], star["id"])}
+
     in_ir = [e["name"] for e in my_eval if e["lineup_slot"] == "IR"]
     ir_slots = data.get("ir_slots")
     ir_free = None if ir_slots is None else max(0, ir_slots - len(in_ir))
@@ -504,6 +518,7 @@ def analyze(data: dict, cfg) -> dict:
         "my_roster": sorted(my_eval, key=lambda e: e["ros_value"], reverse=True),
         "matchup": matchup,
         "breakout_tracker": data.get("breakouts"),
+        "trade": trade,
         "consider_ir": ir_moves,
         "ir": {"slots": ir_slots, "used_by": in_ir, "free": ir_free,
                "hurt_outside_ir": hurt_on_bench},
