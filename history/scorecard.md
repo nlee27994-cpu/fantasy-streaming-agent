@@ -4,9 +4,9 @@ Predictions made before each game vs. what happened (updated 2026-12-22). Lower 
 
 | Window | Games | Minutes MAE (naive) | Minutes bias | FP/min MAE (naive) | Points MAE (naive) |
 |---|---|---|---|---|---|
-| Last 7 days | 847 | 4.75 (5.41) | -0.44 | 0.331 (0.358) | 8.62 (9.39) |
-| Last 30 days | 847 | 4.75 (5.41) | -0.44 | 0.331 (0.358) | 8.62 (9.39) |
-| Season | 847 | 4.75 (5.41) | -0.44 | 0.331 (0.358) | 8.62 (9.39) |
+| Last 7 days | 847 | 4.75 (5.41) | -0.44 | 0.331 (0.357) | 8.62 (9.39) |
+| Last 30 days | 847 | 4.75 (5.41) | -0.44 | 0.331 (0.357) | 8.62 (9.39) |
+| Season | 847 | 4.75 (5.41) | -0.44 | 0.331 (0.357) | 8.62 (9.39) |
 
 ## By week
 
