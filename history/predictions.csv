@@ -2137,17 +2137,17 @@ run_date,game_date,athlete_id,name,team_id,pred_min,pred_fpm,pred_pts,naive_min,
 2026-12-28,2026-12-29,6475,Klay Thompson,14,23.4,0.959,22.4,24.3,23.0,minutes-x-rate-v2
 2026-12-28,2026-12-29,6478,Nikola Vucevic,19,23.7,0.979,23.2,25.9,27.4,minutes-x-rate-v2
 2026-12-28,2026-12-29,6578,Harrison Barnes,24,12.1,0.69,8.3,13.3,5.0,minutes-x-rate-v2
-2026-12-28,2026-12-30,6583,Anthony Davis,27,34.7,1.358,47.1,34.0,48.7,minutes-x-rate-v2
+2026-12-28,2026-12-30,6583,Anthony Davis,27,34.3,1.331,45.6,34.0,48.7,minutes-x-rate-v2
 2026-12-28,2026-12-30,6585,Andre Drummond,18,2.5,0.961,2.4,12.6,11.0,minutes-x-rate-v2
-2026-12-28,2026-12-30,6609,Khris Middleton,27,8.8,0.687,6.1,11.9,6.6,minutes-x-rate-v2
+2026-12-28,2026-12-30,6609,Khris Middleton,27,2.8,0.725,2.0,11.9,6.6,minutes-x-rate-v2
 2026-12-28,2026-12-29,2528210,Tim Hardaway Jr.,14,3.6,0.799,2.9,12.6,9.3,minutes-x-rate-v2
 2026-12-28,2026-12-30,2528426,Jordan Clarkson,18,4.5,0.798,3.6,10.1,4.6,minutes-x-rate-v2
 2026-12-28,2026-12-29,2530530,T.J. McConnell,11,18.2,1.337,24.3,16.3,22.7,minutes-x-rate-v2
-2026-12-28,2026-12-29,2578185,Dorian Finney-Smith,1,6.0,0.67,4.0,5.3,3.1,minutes-x-rate-v2
+2026-12-28,2026-12-29,2578185,Dorian Finney-Smith,1,3.6,0.67,2.4,5.3,3.1,minutes-x-rate-v2
 2026-12-28,2026-12-29,2580365,Larry Nance Jr.,11,12.9,0.829,10.7,10.0,9.6,minutes-x-rate-v2
 2026-12-28,2026-12-29,2581018,Kentavious Caldwell-Pope,20,21.2,0.689,14.6,21.6,15.6,minutes-x-rate-v2
-2026-12-28,2026-12-30,2581184,Anthony Gill,27,1.0,0.74,0.8,3.9,1.3,minutes-x-rate-v2
-2026-12-28,2026-12-29,2583632,Royce O'Neale,30,4.2,0.684,2.9,16.9,7.7,minutes-x-rate-v2
+2026-12-28,2026-12-30,2581184,Anthony Gill,27,0.7,0.749,0.6,3.9,1.3,minutes-x-rate-v2
+2026-12-28,2026-12-29,2583632,Royce O'Neale,30,1.1,0.684,0.7,16.9,7.7,minutes-x-rate-v2
 2026-12-28,2026-12-29,2595516,Norman Powell,4,30.1,0.975,29.3,29.4,28.6,minutes-x-rate-v2
 2026-12-28,2026-12-30,2596112,Javonte Green,8,9.3,0.819,7.7,8.6,4.1,minutes-x-rate-v2
 2026-12-28,2026-12-28,2990969,Georges Niang,9,20.4,0.75,15.3,14.1,7.0,minutes-x-rate-v2
@@ -2159,11 +2159,11 @@ run_date,game_date,athlete_id,name,team_id,pred_min,pred_fpm,pred_pts,naive_min,
 2026-12-28,2026-12-29,2991230,Fred VanVleet,10,27.8,1.019,28.3,29.0,28.9,minutes-x-rate-v2
 2026-12-28,2026-12-29,2991235,Steven Adams,10,7.0,0.81,5.7,12.3,8.4,minutes-x-rate-v2
 2026-12-28,2026-12-29,2991350,Alex Caruso,25,21.2,0.949,20.2,25.4,20.3,minutes-x-rate-v2
-2026-12-28,2026-12-28,2993874,Kyle Anderson,28,1.4,0.939,1.3,5.9,1.4,minutes-x-rate-v2
+2026-12-28,2026-12-28,2993874,Kyle Anderson,28,0.5,0.95,0.5,5.9,1.4,minutes-x-rate-v2
 2026-12-28,2026-12-28,2995706,Mario Hezonja,5,1.9,0.929,1.8,11.0,5.4,minutes-x-rate-v2
 2026-12-28,2026-12-28,3032976,Rudy Gobert,16,32.9,0.952,31.3,34.1,30.9,minutes-x-rate-v2
 2026-12-28,2026-12-29,3032977,Giannis Antetokounmpo,14,32.0,1.659,53.0,30.9,51.6,minutes-x-rate-v2
-2026-12-28,2026-12-29,3032979,Dennis Schroder,30,30.4,0.834,25.3,24.0,22.7,minutes-x-rate-v2
+2026-12-28,2026-12-29,3032979,Dennis Schroder,30,27.5,0.796,21.9,24.0,22.7,minutes-x-rate-v2
 2026-12-28,2026-12-29,3037789,Bogdan Bogdanovic,10,4.5,0.796,3.6,9.4,7.3,minutes-x-rate-v2
 2026-12-28,2026-12-29,3059318,Joel Embiid,20,30.7,1.264,38.8,31.9,39.0,minutes-x-rate-v2
 2026-12-28,2026-12-29,3059319,Andrew Wiggins,14,19.6,0.774,15.2,19.4,9.4,minutes-x-rate-v2
@@ -2181,8 +2181,8 @@ run_date,game_date,athlete_id,name,team_id,pred_min,pred_fpm,pred_pts,naive_min,
 2026-12-28,2026-12-29,3133626,Kenrich Williams,25,26.2,0.83,21.7,28.1,22.1,minutes-x-rate-v2
 2026-12-28,2026-12-29,3133635,Jevon Carter,19,8.0,0.804,6.5,13.9,7.3,minutes-x-rate-v2
 2026-12-28,2026-12-28,3134903,Gary Payton II,9,21.6,0.958,20.7,17.3,18.0,minutes-x-rate-v2
-2026-12-28,2026-12-28,3134908,Jakob Poeltl,28,23.1,1.021,23.6,26.9,27.3,minutes-x-rate-v2
-2026-12-28,2026-12-29,3135045,Grayson Allen,30,31.4,0.99,31.1,30.0,29.6,minutes-x-rate-v2
+2026-12-28,2026-12-28,3134908,Jakob Poeltl,28,23.6,1.011,23.9,26.9,27.3,minutes-x-rate-v2
+2026-12-28,2026-12-29,3135045,Grayson Allen,30,30.0,0.964,28.9,30.0,29.6,minutes-x-rate-v2
 2026-12-28,2026-12-28,3135046,Tyus Jones,7,4.3,0.72,3.1,5.9,2.1,minutes-x-rate-v2
 2026-12-28,2026-12-28,3136193,Devin Booker,21,36.0,1.145,41.2,35.3,46.0,minutes-x-rate-v2
 2026-12-28,2026-12-30,3136195,Karl-Anthony Towns,18,33.7,1.303,43.9,34.4,44.3,minutes-x-rate-v2
@@ -2191,7 +2191,7 @@ run_date,game_date,athlete_id,name,team_id,pred_min,pred_fpm,pred_pts,naive_min,
 2026-12-28,2026-12-29,3137259,Gabe Vincent,23,10.7,0.728,7.8,12.4,5.7,minutes-x-rate-v2
 2026-12-28,2026-12-29,3138160,Caleb Martin,6,28.6,0.812,23.2,29.1,26.1,minutes-x-rate-v2
 2026-12-28,2026-12-28,3138196,Cameron Johnson,7,28.7,0.875,25.1,26.0,24.6,minutes-x-rate-v2
-2026-12-28,2026-12-29,3146557,Jock Landale,1,17.0,0.981,16.6,17.0,17.3,minutes-x-rate-v2
+2026-12-28,2026-12-29,3146557,Jock Landale,1,15.1,0.981,14.9,17.0,17.3,minutes-x-rate-v2
 2026-12-28,2026-12-30,3147657,Mikal Bridges,18,33.9,0.902,30.6,36.9,33.7,minutes-x-rate-v2
 2026-12-28,2026-12-29,3150844,Moritz Wagner,17,4.6,1.001,4.6,9.0,6.7,minutes-x-rate-v2
 2026-12-28,2026-12-29,3155535,Kevon Looney,13,2.0,0.832,1.7,8.3,5.3,minutes-x-rate-v2
@@ -2221,7 +2221,7 @@ run_date,game_date,athlete_id,name,team_id,pred_min,pred_fpm,pred_pts,naive_min,
 2026-12-28,2026-12-29,4065778,Max Strus,12,32.4,0.842,27.3,27.4,22.3,minutes-x-rate-v2
 2026-12-28,2026-12-28,4065804,Sam Hauser,2,15.0,0.774,11.6,22.0,18.9,minutes-x-rate-v2
 2026-12-28,2026-12-28,4065813,Alpha Diallo,7,4.5,0.752,3.4,6.0,4.6,minutes-x-rate-v2
-2026-12-28,2026-12-29,4066218,Grant Williams,30,27.4,0.776,21.3,22.0,15.9,minutes-x-rate-v2
+2026-12-28,2026-12-29,4066218,Grant Williams,30,24.6,0.754,18.6,22.0,15.9,minutes-x-rate-v2
 2026-12-28,2026-12-29,4066261,Bam Adebayo,14,33.1,1.2,39.7,32.9,37.6,minutes-x-rate-v2
 2026-12-28,2026-12-29,4066262,Malik Monk,23,11.7,0.914,10.7,14.0,11.4,minutes-x-rate-v2
 2026-12-28,2026-12-28,4066268,Duop Reath,21,1.7,1.041,1.8,3.6,1.9,minutes-x-rate-v2
@@ -2243,13 +2243,13 @@ run_date,game_date,athlete_id,name,team_id,pred_min,pred_fpm,pred_pts,naive_min,
 2026-12-28,2026-12-29,4277847,Wendell Carter Jr.,19,30.7,0.887,27.3,29.6,24.7,minutes-x-rate-v2
 2026-12-28,2026-12-28,4277848,Marvin Bagley III,7,16.6,1.068,17.7,15.0,16.7,minutes-x-rate-v2
 2026-12-28,2026-12-30,4277869,Jose Alvarado,18,13.8,0.858,11.9,15.6,13.4,minutes-x-rate-v2
-2026-12-28,2026-12-30,4277905,Trae Young,27,33.5,1.146,38.4,34.4,36.6,minutes-x-rate-v2
+2026-12-28,2026-12-30,4277905,Trae Young,27,32.8,1.086,35.6,34.4,36.6,minutes-x-rate-v2
 2026-12-28,2026-12-30,4277919,Mo Bamba,26,4.5,1.094,4.9,12.9,7.7,minutes-x-rate-v2
 2026-12-28,2026-12-29,4277922,Jericho Sims,15,14.4,0.645,9.3,13.3,8.3,minutes-x-rate-v2
 2026-12-28,2026-12-28,4277951,Luka Garza,2,7.2,0.988,7.1,13.3,16.7,minutes-x-rate-v2
 2026-12-28,2026-12-29,4277956,Jordan Poole,17,7.8,0.882,6.9,12.6,6.4,minutes-x-rate-v2
 2026-12-28,2026-12-30,4277961,Jaren Jackson Jr.,26,21.2,1.063,22.5,19.0,22.1,minutes-x-rate-v2
-2026-12-28,2026-12-29,4278039,Nickeil Alexander-Walker,1,32.5,1.018,33.1,31.6,29.1,minutes-x-rate-v2
+2026-12-28,2026-12-29,4278039,Nickeil Alexander-Walker,1,31.9,1.015,32.4,31.6,29.1,minutes-x-rate-v2
 2026-12-28,2026-12-29,4278049,Daniel Gafford,6,29.8,1.095,32.6,29.6,29.6,minutes-x-rate-v2
 2026-12-28,2026-12-29,4278053,Davion Mitchell,14,32.2,0.972,31.3,32.3,28.3,minutes-x-rate-v2
 2026-12-28,2026-12-29,4278067,Nic Claxton,4,24.9,0.975,24.2,24.6,25.4,minutes-x-rate-v2
@@ -2257,7 +2257,7 @@ run_date,game_date,athlete_id,name,team_id,pred_min,pred_fpm,pred_pts,naive_min,
 2026-12-28,2026-12-29,4278076,Nick Richards,14,1.3,0.918,1.2,3.9,3.3,minutes-x-rate-v2
 2026-12-28,2026-12-29,4278077,Jarred Vanderbilt,13,8.2,0.847,7.0,9.9,10.9,minutes-x-rate-v2
 2026-12-28,2026-12-28,4278104,Michael Porter Jr.,3,32.4,1.036,33.6,30.9,25.7,minutes-x-rate-v2
-2026-12-28,2026-12-30,4278129,Deandre Ayton,27,6.5,0.963,6.3,14.0,11.4,minutes-x-rate-v2
+2026-12-28,2026-12-30,4278129,Deandre Ayton,27,2.8,0.97,2.7,14.0,11.4,minutes-x-rate-v2
 2026-12-28,2026-12-29,4278355,Obi Toppin,11,24.9,1.095,27.3,20.7,26.6,minutes-x-rate-v2
 2026-12-28,2026-12-28,4278402,Jordan Goodwin,21,22.0,0.962,21.1,23.6,24.0,minutes-x-rate-v2
 2026-12-28,2026-12-30,4278562,Paul Reed,8,24.7,1.248,30.9,19.9,27.3,minutes-x-rate-v2
@@ -2270,17 +2270,18 @@ run_date,game_date,athlete_id,name,team_id,pred_min,pred_fpm,pred_pts,naive_min,
 2026-12-28,2026-12-28,4280245,Jamaree Bouyea,21,11.7,0.884,10.4,16.0,16.1,minutes-x-rate-v2
 2026-12-28,2026-12-29,4351851,Anfernee Simons,20,20.0,0.752,15.0,19.1,14.0,minutes-x-rate-v2
 2026-12-28,2026-12-28,4351852,Mitchell Robinson,2,18.4,1.018,18.7,22.3,24.9,minutes-x-rate-v2
-2026-12-28,2026-12-28,4395625,RJ Barrett,28,33.6,0.973,32.7,33.9,25.4,minutes-x-rate-v2
+2026-12-28,2026-12-28,4395625,RJ Barrett,28,32.3,0.942,30.4,33.9,25.4,minutes-x-rate-v2
 2026-12-28,2026-12-29,4395626,Tre Jones,4,21.3,1.21,25.7,20.1,29.9,minutes-x-rate-v2
 2026-12-28,2026-12-28,4395628,Zion Williamson,3,34.6,1.127,38.9,35.6,33.6,minutes-x-rate-v2
 2026-12-28,2026-12-29,4395630,Devin Vassell,24,32.1,0.876,28.1,32.1,26.3,minutes-x-rate-v2
+2026-12-28,2026-12-29,4395651,Coby White,30,25.2,1.072,27.0,28.3,31.4,minutes-x-rate-v2
 2026-12-28,2026-12-30,4395702,Isaiah Joe,8,30.4,0.969,29.5,30.1,27.3,minutes-x-rate-v2
 2026-12-28,2026-12-29,4395712,Andrew Nembhard,11,32.7,0.969,31.6,31.4,25.7,minutes-x-rate-v2
-2026-12-28,2026-12-28,4395724,Immanuel Quickley,28,32.4,1.039,33.7,31.1,32.4,minutes-x-rate-v2
+2026-12-28,2026-12-28,4395724,Immanuel Quickley,28,31.8,1.05,33.4,31.1,32.4,minutes-x-rate-v2
 2026-12-28,2026-12-29,4395725,Tyler Herro,15,30.0,1.097,32.9,31.4,22.9,minutes-x-rate-v2
 2026-12-28,2026-12-28,4397002,Ayo Dosunmu,16,33.9,1.017,34.5,35.1,32.1,minutes-x-rate-v2
 2026-12-28,2026-12-29,4397014,Quentin Grimes,13,31.3,0.851,26.6,30.0,22.0,minutes-x-rate-v2
-2026-12-28,2026-12-29,4397020,Luguentz Dort,1,27.7,0.75,20.8,30.0,23.4,minutes-x-rate-v2
+2026-12-28,2026-12-29,4397020,Luguentz Dort,1,26.9,0.748,20.1,30.0,23.4,minutes-x-rate-v2
 2026-12-28,2026-12-28,4397040,Brandon Williams,9,23.2,1.037,24.1,17.4,18.7,minutes-x-rate-v2
 2026-12-28,2026-12-30,4397077,Jaxson Hayes,26,25.0,1.063,26.5,22.3,23.6,minutes-x-rate-v2
 2026-12-28,2026-12-29,4397114,Cormac Ryan,15,5.5,0.918,5.1,6.4,7.6,minutes-x-rate-v2
@@ -2293,7 +2294,7 @@ run_date,game_date,athlete_id,name,team_id,pred_min,pred_fpm,pred_pts,naive_min,
 2026-12-28,2026-12-30,4397449,Elijah Harkless,8,1.9,0.915,1.8,13.9,14.6,minutes-x-rate-v2
 2026-12-28,2026-12-29,4397475,AJ Green,15,23.1,0.735,17.0,24.3,15.6,minutes-x-rate-v2
 2026-12-28,2026-12-29,4397688,Trey Murphy III,17,32.2,0.988,31.9,33.0,28.6,minutes-x-rate-v2
-2026-12-28,2026-12-28,4397784,Malachi Smith,28,6.0,0.831,5.0,10.3,10.3,minutes-x-rate-v2
+2026-12-28,2026-12-28,4397784,Malachi Smith,28,3.0,0.818,2.4,10.3,10.3,minutes-x-rate-v2
 2026-12-28,2026-12-28,4397886,Charles Bassey,9,23.2,1.169,27.2,18.4,20.3,minutes-x-rate-v2
 2026-12-28,2026-12-29,4398207,Jalen Slawson,11,20.1,1.062,21.4,16.1,16.7,minutes-x-rate-v2
 2026-12-28,2026-12-29,4398390,Jalen Pickett,12,20.0,0.82,16.4,15.3,13.3,minutes-x-rate-v2
@@ -2301,7 +2302,7 @@ run_date,game_date,athlete_id,name,team_id,pred_min,pred_fpm,pred_pts,naive_min,
 2026-12-28,2026-12-28,4431675,Trendon Watford,3,10.8,0.782,8.5,14.9,10.0,minutes-x-rate-v2
 2026-12-28,2026-12-29,4431678,Tyrese Maxey,20,35.4,1.222,43.2,34.4,43.3,minutes-x-rate-v2
 2026-12-28,2026-12-29,4431679,Precious Achiuwa,23,29.6,0.89,26.3,30.3,23.3,minutes-x-rate-v2
-2026-12-28,2026-12-29,4431680,Onyeka Okongwu,1,30.4,1.12,34.0,29.0,41.6,minutes-x-rate-v2
+2026-12-28,2026-12-29,4431680,Onyeka Okongwu,1,30.1,1.123,33.8,29.0,41.6,minutes-x-rate-v2
 2026-12-28,2026-12-29,4431687,Patrick Williams,4,19.6,0.768,15.1,21.0,20.6,minutes-x-rate-v2
 2026-12-28,2026-12-29,4431690,Zeke Nnaji,12,7.1,0.834,5.9,4.0,3.9,minutes-x-rate-v2
 2026-12-28,2026-12-29,4431736,Toumani Camara,22,34.2,0.816,27.9,36.4,31.4,minutes-x-rate-v2
@@ -2309,8 +2310,8 @@ run_date,game_date,athlete_id,name,team_id,pred_min,pred_fpm,pred_pts,naive_min,
 2026-12-28,2026-12-28,4431767,Christian Braun,7,29.1,0.857,24.9,26.4,18.9,minutes-x-rate-v2
 2026-12-28,2026-12-29,4431772,Myron Gardner,14,3.2,0.891,2.8,12.4,8.4,minutes-x-rate-v2
 2026-12-28,2026-12-29,4431785,Scotty Pippen Jr.,29,17.6,0.937,16.5,18.0,19.0,minutes-x-rate-v2
-2026-12-28,2026-12-28,4431893,Jamison Battle,28,17.7,0.768,13.6,24.4,23.3,minutes-x-rate-v2
-2026-12-28,2026-12-29,4431941,RayJ Dennis,1,14.6,0.838,12.2,12.3,6.4,minutes-x-rate-v2
+2026-12-28,2026-12-28,4431893,Jamison Battle,28,13.1,0.769,10.1,24.4,23.3,minutes-x-rate-v2
+2026-12-28,2026-12-29,4431941,RayJ Dennis,1,11.7,0.843,9.9,12.3,6.4,minutes-x-rate-v2
 2026-12-28,2026-12-29,4432107,Marcus Sasser,6,2.2,0.732,1.6,5.3,1.4,minutes-x-rate-v2
 2026-12-28,2026-12-28,4432158,Evan Mobley,5,32.5,1.093,35.5,33.9,32.3,minutes-x-rate-v2
 2026-12-28,2026-12-29,4432165,Jalen Suggs,19,31.0,1.029,31.9,31.1,35.4,minutes-x-rate-v2
@@ -2318,19 +2319,20 @@ run_date,game_date,athlete_id,name,team_id,pred_min,pred_fpm,pred_pts,naive_min,
 2026-12-28,2026-12-28,4432181,Julian Strawther,7,23.2,0.959,22.2,19.3,21.3,minutes-x-rate-v2
 2026-12-28,2026-12-29,4432185,Micah Peavy,25,11.2,0.65,7.3,13.4,7.7,minutes-x-rate-v2
 2026-12-28,2026-12-29,4432194,Day'Ron Sharpe,17,27.1,1.168,31.6,28.0,29.1,minutes-x-rate-v2
-2026-12-28,2026-12-28,4432241,Jamal Shead,28,21.8,0.843,18.4,24.1,16.4,minutes-x-rate-v2
+2026-12-28,2026-12-28,4432241,Jamal Shead,28,20.1,0.841,16.9,24.1,16.4,minutes-x-rate-v2
 2026-12-28,2026-12-29,4432446,Jabari Walker,20,8.2,0.819,6.7,9.7,5.0,minutes-x-rate-v2
 2026-12-28,2026-12-29,4432582,Max Christie,6,19.6,0.737,14.5,16.4,12.4,minutes-x-rate-v2
-2026-12-28,2026-12-28,4432586,Nate Bittle,28,6.0,1.081,6.4,10.4,14.1,minutes-x-rate-v2
+2026-12-28,2026-12-28,4432586,Nate Bittle,28,4.2,1.073,4.5,10.4,14.1,minutes-x-rate-v2
 2026-12-28,2026-12-29,4432639,Jabari Smith Jr.,10,28.1,0.903,25.4,28.0,23.9,minutes-x-rate-v2
-2026-12-28,2026-12-28,4432737,Jaden Bradley,28,1.7,0.813,1.3,6.0,3.3,minutes-x-rate-v2
+2026-12-28,2026-12-28,4432737,Jaden Bradley,28,1.5,0.826,1.3,6.0,3.3,minutes-x-rate-v2
 2026-12-28,2026-12-30,4432808,James Wiseman,18,6.6,0.908,6.0,12.4,7.9,minutes-x-rate-v2
 2026-12-28,2026-12-29,4432810,Isaiah Stewart,29,18.5,1.056,19.5,18.7,19.7,minutes-x-rate-v2
 2026-12-28,2026-12-28,4432816,LaMelo Ball,16,33.0,1.25,41.2,33.4,42.6,minutes-x-rate-v2
-2026-12-28,2026-12-30,4432819,Tre Mann,27,2.1,0.818,1.7,4.3,3.0,minutes-x-rate-v2
+2026-12-28,2026-12-30,4432819,Tre Mann,27,1.1,0.824,0.9,4.3,3.0,minutes-x-rate-v2
 2026-12-28,2026-12-29,4432822,Isaac Okoro,4,24.5,0.693,17.0,26.4,19.0,minutes-x-rate-v2
 2026-12-28,2026-12-29,4432827,Oscar Tshiebwe,10,2.6,1.12,2.9,6.3,8.7,minutes-x-rate-v2
 2026-12-28,2026-12-29,4433083,Cam Spencer,29,31.3,1.186,37.2,32.4,41.4,minutes-x-rate-v2
+2026-12-28,2026-12-28,4433134,Scottie Barnes,28,33.8,1.416,47.9,35.9,58.1,minutes-x-rate-v2
 2026-12-28,2026-12-29,4433136,Walker Kessler,13,31.4,1.154,36.2,31.4,35.0,minutes-x-rate-v2
 2026-12-28,2026-12-29,4433137,Ziaire Williams,13,21.3,0.833,17.8,20.4,15.7,minutes-x-rate-v2
 2026-12-28,2026-12-29,4433144,Caleb Love,20,2.5,0.801,2.0,6.0,1.0,minutes-x-rate-v2
@@ -2339,14 +2341,14 @@ run_date,game_date,athlete_id,name,team_id,pred_min,pred_fpm,pred_pts,naive_min,
 2026-12-28,2026-12-29,4433192,Tari Eason,10,25.1,1.03,25.9,26.7,34.7,minutes-x-rate-v2
 2026-12-28,2026-12-30,4433225,Tyler Kolek,18,5.0,0.97,4.8,10.1,8.9,minutes-x-rate-v2
 2026-12-28,2026-12-28,4433247,Jonathan Kuminga,16,30.8,0.901,27.8,31.1,25.9,minutes-x-rate-v2
-2026-12-28,2026-12-29,4433287,Brandon Miller,30,33.8,1.036,35.0,32.7,35.1,minutes-x-rate-v2
+2026-12-28,2026-12-29,4433287,Brandon Miller,30,33.9,1.032,35.0,32.7,35.1,minutes-x-rate-v2
 2026-12-28,2026-12-28,4433569,Johni Broome,16,11.0,0.793,8.8,7.0,5.4,minutes-x-rate-v2
 2026-12-28,2026-12-28,4433607,DaRon Holmes II,7,2.0,0.826,1.7,3.1,1.3,minutes-x-rate-v2
 2026-12-28,2026-12-30,4433627,Keyonte George,26,34.8,1.077,37.5,34.1,34.3,minutes-x-rate-v2
 2026-12-28,2026-12-28,4433629,Ryan Nembhard,7,11.2,0.825,9.2,9.9,9.3,minutes-x-rate-v2
 2026-12-28,2026-12-28,4437244,Jalen Green,3,28.5,0.867,24.7,30.4,28.4,minutes-x-rate-v2
 2026-12-28,2026-12-28,4565698,Bryce Hopkins,7,12.9,0.732,9.5,11.1,8.0,minutes-x-rate-v2
-2026-12-28,2026-12-29,4576060,Ryan Kalkbrenner,30,28.0,1.003,28.1,25.0,25.7,minutes-x-rate-v2
+2026-12-28,2026-12-29,4576060,Ryan Kalkbrenner,30,28.3,0.982,27.8,25.0,25.7,minutes-x-rate-v2
 2026-12-28,2026-12-28,4576086,Bryce McGowens,3,11.6,0.78,9.1,17.9,11.3,minutes-x-rate-v2
 2026-12-28,2026-12-28,4576087,Peyton Watson,5,24.4,0.901,22.0,24.9,22.0,minutes-x-rate-v2
 2026-12-28,2026-12-29,4591725,Ryan Rollins,15,29.1,1.056,30.7,30.3,36.6,minutes-x-rate-v2
@@ -2365,7 +2367,7 @@ run_date,game_date,athlete_id,name,team_id,pred_min,pred_fpm,pred_pts,naive_min,
 2026-12-28,2026-12-29,4600663,Zach Edey,29,22.1,1.076,23.8,21.0,24.1,minutes-x-rate-v2
 2026-12-28,2026-12-28,4601023,Oso Ighodaro,21,22.3,0.802,17.9,23.7,21.1,minutes-x-rate-v2
 2026-12-28,2026-12-29,4601025,Pelle Larsson,14,25.1,0.78,19.6,26.6,19.0,minutes-x-rate-v2
-2026-12-28,2026-12-29,4602025,Sion James,30,18.0,0.694,12.5,10.4,10.4,minutes-x-rate-v2
+2026-12-28,2026-12-29,4602025,Sion James,30,12.1,0.701,8.5,10.4,10.4,minutes-x-rate-v2
 2026-12-28,2026-12-29,4683021,Deni Avdija,22,34.6,1.195,41.4,36.9,29.4,minutes-x-rate-v2
 2026-12-28,2026-12-28,4683634,Bennedict Mathurin,3,4.1,0.795,3.2,12.0,3.0,minutes-x-rate-v2
 2026-12-28,2026-12-29,4683678,Scoot Henderson,22,24.3,0.776,18.8,27.4,16.0,minutes-x-rate-v2
@@ -2378,7 +2380,7 @@ run_date,game_date,athlete_id,name,team_id,pred_min,pred_fpm,pred_pts,naive_min,
 2026-12-28,2026-12-29,4683934,Jahmai Mashack,29,6.4,0.673,4.3,11.1,6.7,minutes-x-rate-v2
 2026-12-28,2026-12-29,4683935,Blake Wesley,11,23.0,0.69,15.9,14.9,8.7,minutes-x-rate-v2
 2026-12-28,2026-12-29,4684208,Brooks Barnhizer,25,3.1,0.759,2.4,5.6,3.3,minutes-x-rate-v2
-2026-12-28,2026-12-28,4684272,Ja'Kobe Walter,28,29.2,0.709,20.7,31.0,17.1,minutes-x-rate-v2
+2026-12-28,2026-12-28,4684272,Ja'Kobe Walter,28,28.1,0.719,20.2,31.0,17.1,minutes-x-rate-v2
 2026-12-28,2026-12-29,4684740,Amen Thompson,10,31.3,0.985,30.8,32.3,33.0,minutes-x-rate-v2
 2026-12-28,2026-12-30,4684742,Ausar Thompson,8,30.4,1.199,36.4,29.1,38.4,minutes-x-rate-v2
 2026-12-28,2026-12-30,4684793,Kyle Filipowski,26,2.4,0.951,2.3,8.9,6.4,minutes-x-rate-v2
@@ -2386,13 +2388,14 @@ run_date,game_date,athlete_id,name,team_id,pred_min,pred_fpm,pred_pts,naive_min,
 2026-12-28,2026-12-29,4687718,Josh Minott,17,1.5,0.984,1.4,5.0,4.1,minutes-x-rate-v2
 2026-12-28,2026-12-30,4700852,Chaz Lanier,8,4.5,0.782,3.5,7.9,5.4,minutes-x-rate-v2
 2026-12-28,2026-12-29,4701208,Moussa Cisse,6,3.0,0.887,2.6,6.1,4.9,minutes-x-rate-v2
+2026-12-28,2026-12-29,4701230,Jalen Johnson,1,30.2,1.209,36.6,30.9,35.3,minutes-x-rate-v2
 2026-12-28,2026-12-28,4701233,Craig Porter Jr.,5,16.4,0.896,14.7,18.1,18.7,minutes-x-rate-v2
 2026-12-28,2026-12-28,4702134,Norchad Omier,5,5.3,0.934,5.0,9.6,7.4,minutes-x-rate-v2
 2026-12-28,2026-12-29,4702177,Keon Ellis,17,9.0,0.704,6.4,16.0,9.4,minutes-x-rate-v2
 2026-12-28,2026-12-29,4702352,Kobe Sanders,12,27.9,0.731,20.4,24.4,14.7,minutes-x-rate-v2
 2026-12-28,2026-12-29,4702382,Tristan da Silva,19,31.6,0.77,24.3,32.4,20.6,minutes-x-rate-v2
 2026-12-28,2026-12-29,4702384,Nique Clifford,25,9.7,0.658,6.4,17.6,12.3,minutes-x-rate-v2
-2026-12-28,2026-12-28,4702656,Alijah Martin,28,12.5,0.727,9.1,16.7,9.0,minutes-x-rate-v2
+2026-12-28,2026-12-28,4702656,Alijah Martin,28,9.7,0.743,7.2,16.7,9.0,minutes-x-rate-v2
 2026-12-28,2026-12-29,4702670,Grant Nelson,17,12.8,0.855,11.0,14.6,14.9,minutes-x-rate-v2
 2026-12-28,2026-12-28,4703115,Jaron Pierre Jr.,3,8.1,0.832,6.8,14.1,8.6,minutes-x-rate-v2
 2026-12-28,2026-12-28,4703396,Graham Ike,9,12.6,0.936,11.8,7.9,7.4,minutes-x-rate-v2
@@ -2408,10 +2411,10 @@ run_date,game_date,athlete_id,name,team_id,pred_min,pred_fpm,pred_pts,naive_min,
 2026-12-28,2026-12-29,4781746,Javon Small,29,15.0,1.05,15.7,16.0,15.7,minutes-x-rate-v2
 2026-12-28,2026-12-29,4845363,Cam Christie,12,20.9,0.751,15.7,11.0,10.0,minutes-x-rate-v2
 2026-12-28,2026-12-29,4845367,Stephon Castle,24,33.0,1.176,38.8,31.9,34.4,minutes-x-rate-v2
-2026-12-28,2026-12-30,4845374,Bub Carrington,27,17.0,0.766,13.0,13.4,13.0,minutes-x-rate-v2
+2026-12-28,2026-12-30,4845374,Bub Carrington,27,10.8,0.764,8.2,13.4,13.0,minutes-x-rate-v2
 2026-12-28,2026-12-29,4848625,Dailyn Swain,4,3.2,0.863,2.7,10.6,8.9,minutes-x-rate-v2
 2026-12-28,2026-12-29,4868423,Jaden Hardy,13,2.2,0.945,2.0,3.0,3.6,minutes-x-rate-v2
-2026-12-28,2026-12-29,4869342,Dyson Daniels,1,32.5,1.135,36.9,32.0,43.9,minutes-x-rate-v2
+2026-12-28,2026-12-29,4869342,Dyson Daniels,1,32.1,1.13,36.3,32.0,43.9,minutes-x-rate-v2
 2026-12-28,2026-12-28,4869780,Derik Queen,3,19.9,1.12,22.3,19.7,21.1,minutes-x-rate-v2
 2026-12-28,2026-12-29,4870562,Dominick Barlow,20,19.3,0.946,18.2,17.4,13.7,minutes-x-rate-v2
 2026-12-28,2026-12-29,4870564,Joshua Jefferson,17,4.5,0.839,3.8,9.6,7.8,minutes-x-rate-v2
@@ -2441,17 +2444,17 @@ run_date,game_date,athlete_id,name,team_id,pred_min,pred_fpm,pred_pts,naive_min,
 2026-12-28,2026-12-28,5041951,Meleek Thomas,5,19.0,0.9,17.1,19.0,13.3,minutes-x-rate-v2
 2026-12-28,2026-12-29,5044385,Leonard Miller,4,7.3,0.953,7.0,12.1,14.3,minutes-x-rate-v2
 2026-12-28,2026-12-29,5060631,Adou Thiero,13,8.8,0.875,7.7,12.0,11.0,minutes-x-rate-v2
-2026-12-28,2026-12-29,5060701,Christian Anderson,30,21.1,0.862,18.2,20.7,15.0,minutes-x-rate-v2
+2026-12-28,2026-12-29,5060701,Christian Anderson,30,18.3,0.835,15.3,20.7,15.0,minutes-x-rate-v2
 2026-12-28,2026-12-29,5061568,Carter Bryant,24,24.7,0.795,19.7,23.3,23.7,minutes-x-rate-v2
 2026-12-28,2026-12-28,5061585,Isaiah Evans,16,8.6,0.783,6.7,5.4,3.1,minutes-x-rate-v2
 2026-12-28,2026-12-28,5061589,Yves Missi,3,17.9,0.923,16.5,19.1,17.1,minutes-x-rate-v2
 2026-12-28,2026-12-29,5081727,Sidy Cissoko,22,20.1,0.689,13.8,21.4,11.4,minutes-x-rate-v2
 2026-12-28,2026-12-29,5082206,Brayden Burries,15,29.0,1.0,29.0,30.9,30.0,minutes-x-rate-v2
-2026-12-28,2026-12-28,5093267,Collin Murray-Boyles,28,27.7,1.19,32.9,26.4,46.7,minutes-x-rate-v2
+2026-12-28,2026-12-28,5093267,Collin Murray-Boyles,28,25.2,1.172,29.5,26.4,46.7,minutes-x-rate-v2
 2026-12-28,2026-12-29,5095151,Caleb Wilson,4,25.0,0.991,24.8,27.7,30.1,minutes-x-rate-v2
 2026-12-28,2026-12-29,5099752,Rayan Rupert,20,4.2,0.839,3.5,8.8,8.4,minutes-x-rate-v2
 2026-12-28,2026-12-29,5101761,Mikel Brown Jr.,17,29.5,0.914,27.0,31.6,30.9,minutes-x-rate-v2
-2026-12-28,2026-12-30,5104155,Bilal Coulibaly,27,21.3,0.75,16.0,21.6,17.9,minutes-x-rate-v2
+2026-12-28,2026-12-30,5104155,Bilal Coulibaly,27,18.5,0.742,13.7,21.6,17.9,minutes-x-rate-v2
 2026-12-28,2026-12-29,5105555,Tobe Awaka,4,4.3,0.896,3.9,9.4,12.0,minutes-x-rate-v2
 2026-12-28,2026-12-29,5105565,Donovan Clingan,22,25.1,1.264,31.7,26.0,35.0,minutes-x-rate-v2
 2026-12-28,2026-12-29,5105623,Kel'el Ware,15,29.0,1.201,34.9,31.0,33.0,minutes-x-rate-v2
@@ -2463,14 +2466,14 @@ run_date,game_date,athlete_id,name,team_id,pred_min,pred_fpm,pred_pts,naive_min,
 2026-12-28,2026-12-29,5105832,Nick Martinelli,12,10.7,0.935,10.0,5.9,5.7,minutes-x-rate-v2
 2026-12-28,2026-12-29,5105837,Bruce Thornton,10,1.5,0.889,1.4,5.1,4.7,minutes-x-rate-v2
 2026-12-28,2026-12-30,5105839,Brice Sensabaugh,26,18.6,0.97,18.1,20.3,16.7,minutes-x-rate-v2
-2026-12-28,2026-12-30,5105841,Felix Okpara,27,1.0,0.919,0.9,2.2,1.8,minutes-x-rate-v2
+2026-12-28,2026-12-30,5105841,Felix Okpara,27,0.6,0.931,0.6,2.2,1.8,minutes-x-rate-v2
 2026-12-28,2026-12-29,5105854,Braden Smith,11,15.7,0.854,13.4,15.9,9.6,minutes-x-rate-v2
 2026-12-28,2026-12-28,5105977,Rasheer Fleming,21,5.7,0.716,4.1,10.9,6.3,minutes-x-rate-v2
 2026-12-28,2026-12-29,5106040,Tobi Lawal,6,2.6,0.833,2.2,5.1,3.6,minutes-x-rate-v2
 2026-12-28,2026-12-29,5106058,Emanuel Sharp,23,15.0,0.729,11.0,16.7,10.7,minutes-x-rate-v2
 2026-12-28,2026-12-29,5106060,Jarace Walker,11,12.6,0.872,11.0,10.1,8.9,minutes-x-rate-v2
 2026-12-28,2026-12-29,5106258,Gradey Dick,12,21.4,0.842,18.0,16.7,15.3,minutes-x-rate-v2
-2026-12-28,2026-12-29,5106262,Zuby Ejiofor,1,23.7,0.844,20.0,20.7,19.4,minutes-x-rate-v2
+2026-12-28,2026-12-29,5106262,Zuby Ejiofor,1,21.1,0.838,17.7,20.7,19.4,minutes-x-rate-v2
 2026-12-28,2026-12-29,5107157,Ryan Conwell,14,19.9,0.783,15.6,20.4,12.6,minutes-x-rate-v2
 2026-12-28,2026-12-29,5107173,Danny Wolf,17,23.2,0.802,18.6,24.7,17.9,minutes-x-rate-v2
 2026-12-28,2026-12-30,5107199,Daniss Jenkins,8,32.0,0.952,30.5,31.6,29.6,minutes-x-rate-v2
@@ -2481,15 +2484,16 @@ run_date,game_date,athlete_id,name,team_id,pred_min,pred_fpm,pred_pts,naive_min,
 2026-12-28,2026-12-29,5124612,VJ Edgecombe,20,33.1,0.951,31.5,35.1,30.0,minutes-x-rate-v2
 2026-12-28,2026-12-29,5142620,Darius Acuff Jr.,23,36.8,1.101,40.5,35.6,40.6,minutes-x-rate-v2
 2026-12-28,2026-12-28,5142621,Chris Cenac Jr.,2,1.7,0.858,1.4,9.9,5.3,minutes-x-rate-v2
-2026-12-28,2026-12-30,5142718,AJ Dybantsa,27,33.5,0.907,30.4,34.1,29.7,minutes-x-rate-v2
+2026-12-28,2026-12-30,5142718,AJ Dybantsa,27,32.4,0.892,28.9,34.1,29.7,minutes-x-rate-v2
 2026-12-28,2026-12-28,5144091,Jeremiah Fears,3,32.2,0.942,30.3,33.9,28.0,minutes-x-rate-v2
-2026-12-28,2026-12-30,5144126,Will Riley,27,23.8,0.761,18.1,27.7,24.7,minutes-x-rate-v2
-2026-12-28,2026-12-29,5149077,Kingston Flemings,1,31.0,0.858,26.6,32.7,30.9,minutes-x-rate-v2
-2026-12-28,2026-12-28,5149115,Allen Graves,28,21.0,0.688,14.4,26.6,10.7,minutes-x-rate-v2
+2026-12-28,2026-12-30,5144126,Will Riley,27,19.9,0.751,15.0,27.7,24.7,minutes-x-rate-v2
+2026-12-28,2026-12-29,5149077,Kingston Flemings,1,30.4,0.855,26.0,32.7,30.9,minutes-x-rate-v2
+2026-12-28,2026-12-28,5149115,Allen Graves,28,13.7,0.673,9.2,26.6,10.7,minutes-x-rate-v2
 2026-12-28,2026-12-29,5159925,Nikola Topic,25,13.8,0.832,11.5,16.9,14.1,minutes-x-rate-v2
-2026-12-28,2026-12-30,5160992,Alex Sarr,27,28.5,1.062,30.2,28.0,33.0,minutes-x-rate-v2
+2026-12-28,2026-12-30,5160992,Alex Sarr,27,27.1,1.058,28.7,28.0,33.0,minutes-x-rate-v2
 2026-12-28,2026-12-29,5164559,Nate Ament,15,22.8,0.709,16.2,20.4,12.3,minutes-x-rate-v2
 2026-12-28,2026-12-28,5170947,AJ Johnson,3,3.2,0.675,2.1,6.1,2.4,minutes-x-rate-v2
+2026-12-28,2026-12-30,5174563,Kyshawn George,27,32.0,1.002,32.1,33.1,30.3,minutes-x-rate-v2
 2026-12-28,2026-12-29,5174655,Chaney Johnson,17,1.4,0.837,1.2,8.0,7.6,minutes-x-rate-v2
 2026-12-28,2026-12-29,5174983,Aday Mara,25,27.7,1.174,32.5,28.1,38.9,minutes-x-rate-v2
 2026-12-28,2026-12-29,5175643,Egor Demin,17,20.3,0.839,17.1,22.9,23.0,minutes-x-rate-v2
@@ -2497,16 +2501,16 @@ run_date,game_date,athlete_id,name,team_id,pred_min,pred_fpm,pred_pts,naive_min,
 2026-12-28,2026-12-28,5175737,Yaxel Lendeborg,9,33.7,1.079,36.4,32.7,32.9,minutes-x-rate-v2
 2026-12-28,2026-12-28,5203685,Khaman Maluach,21,20.4,0.966,19.7,22.3,24.1,minutes-x-rate-v2
 2026-12-28,2026-12-29,5211175,Zaccharie Risacher,6,26.5,0.844,22.3,27.6,26.1,minutes-x-rate-v2
-2026-12-28,2026-12-29,5211176,Tidjane Salaun,30,17.9,0.925,16.5,14.6,20.3,minutes-x-rate-v2
+2026-12-28,2026-12-29,5211176,Tidjane Salaun,30,14.4,0.918,13.2,14.6,20.3,minutes-x-rate-v2
 2026-12-28,2026-12-30,5211983,Pacome Dadiet,18,3.0,0.787,2.3,8.1,5.1,minutes-x-rate-v2
 2026-12-28,2026-12-29,5214640,Kasparas Jakucionis,15,18.6,0.969,18.0,13.1,12.1,minutes-x-rate-v2
 2026-12-28,2026-12-29,5214989,Bogoljub Markovic,15,9.5,0.727,6.9,6.3,3.2,minutes-x-rate-v2
 2026-12-28,2026-12-29,5217746,Yang Hansen,22,4.1,0.805,3.3,6.1,4.9,minutes-x-rate-v2
-2026-12-28,2026-12-30,5238230,Tre Johnson,27,17.0,0.748,12.7,17.6,10.6,minutes-x-rate-v2
-2026-12-28,2026-12-29,5239590,Liam McNeeley,30,4.7,0.808,3.8,9.0,5.0,minutes-x-rate-v2
+2026-12-28,2026-12-30,5238230,Tre Johnson,27,14.0,0.744,10.4,17.6,10.6,minutes-x-rate-v2
+2026-12-28,2026-12-29,5239590,Liam McNeeley,30,2.1,0.826,1.7,9.0,5.0,minutes-x-rate-v2
 2026-12-28,2026-12-29,5241364,Bennett Stirtz,25,21.8,0.834,18.2,26.0,19.4,minutes-x-rate-v2
 2026-12-28,2026-12-29,5242496,Noa Essengue,4,10.8,0.866,9.4,14.4,11.1,minutes-x-rate-v2
 2026-12-28,2026-12-29,5254165,Keaton Wagler,12,27.0,0.885,23.9,23.9,18.0,minutes-x-rate-v2
 2026-12-28,2026-12-30,5258459,Ebuka Okorie,8,16.0,0.851,13.6,15.7,14.0,minutes-x-rate-v2
 2026-12-28,2026-12-29,5279129,Sergio de Larrea,6,5.5,0.807,4.4,10.8,7.3,minutes-x-rate-v2
-2026-12-28,2026-12-29,5281370,Hannes Steinbach,30,19.2,0.839,16.1,13.0,12.0,minutes-x-rate-v2
+2026-12-28,2026-12-29,5281370,Hannes Steinbach,30,17.1,0.826,14.1,13.0,12.0,minutes-x-rate-v2
