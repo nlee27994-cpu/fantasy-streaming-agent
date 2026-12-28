@@ -27,6 +27,7 @@ def main():
     ap.add_argument("--no-notify", action="store_true")
     ap.add_argument("--as-of", help="plan for this date (YYYY-MM-DD), e.g. tomorrow")
     ap.add_argument("--trade", help="also list trade packages for this player of yours")
+    ap.add_argument("--healthy", help="what-if: treat these players (comma-separated) as healthy")
     args = ap.parse_args()
 
     cfg = load_config(args.config)
@@ -43,6 +44,15 @@ def main():
         data["today"] = args.as_of
     if args.trade:
         data["trade_for"] = args.trade
+    what_if = []
+    if args.healthy:
+        from fantasy_agent.analyze import norm_name
+        wanted = {norm_name(n) for n in args.healthy.split(",") if n.strip()}
+        for p in data["rostered"] + data["free_agents"]:
+            if norm_name(p["name"]) in wanted:
+                p["injury_status"] = "ACTIVE"
+                what_if.append(p["name"])
+        print(f"What-if, treated as healthy: {', '.join(what_if) or 'nobody matched'}")
     if cfg.projections and "projections" not in data:
         try:
             from fantasy_agent.projection import project
@@ -69,7 +79,9 @@ def main():
         advice = write_advice(report, news, cfg.claude)
 
     markdown = render(report, advice)
-    path = save(markdown, report["today"])
+    if what_if:  # never overwrite the real report with a hypothetical one
+        markdown = f"_What-if: {', '.join(what_if)} treated as healthy_\n\n" + markdown
+    path = save(markdown, report["today"] + ("-what-if" if what_if else ""))
     print(markdown)
     print(f"\nSaved to {path}")
     if cfg.discord_webhook and not args.no_notify:
