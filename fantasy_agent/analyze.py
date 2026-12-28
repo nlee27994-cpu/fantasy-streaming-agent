@@ -356,6 +356,9 @@ def project_matchup(players: list[dict], schedule: dict, start: date, end: date,
     day-to-day player is assumed to miss his next game."""
     total, var, days = 0.0, 0.0, []
     skipped = set()
+    per = {p["id"]: {"name": p["name"], "pro_team": p["pro_team"], "status": p["injury_status"],
+                     "per_game": p["per_game_value"], "games": 0, "counted": 0, "points": 0.0}
+           for p in players}
     day = start
     while day <= end:
         d = day.isoformat()
@@ -370,6 +373,11 @@ def project_matchup(players: list[dict], schedule: dict, start: date, end: date,
                 continue
             playing.append(p)
         best = sorted(playing, key=lambda p: p["per_game_value"], reverse=True)[:slots]
+        for p in playing:
+            per[p["id"]]["games"] += 1
+        for p in best:
+            per[p["id"]]["counted"] += 1
+            per[p["id"]]["points"] += p["per_game_value"]
         pts = sum(p["per_game_value"] for p in best)
         # game-to-game spread of one player's points: ~8.3 + 0.17 x his average
         var += sum((8.3 + 0.17 * max(p["per_game_value"], 0)) ** 2 for p in best)
@@ -378,7 +386,11 @@ def project_matchup(players: list[dict], schedule: dict, start: date, end: date,
                      "benched": [p["name"] for p in playing if p not in best]})
         total += pts
         day += timedelta(days=1)
-    return {"points": round(total, 1), "sd": round(var ** 0.5, 1), "days": days}
+    players_out = sorted(per.values(), key=lambda r: (-r["points"], -r["per_game"]))
+    for r in players_out:
+        r["points"] = round(r["points"], 1)
+    return {"points": round(total, 1), "sd": round(var ** 0.5, 1), "days": days,
+            "players": players_out}
 
 
 def matchup_outlook(data: dict, mine: list[dict], theirs: list[dict], start: date,

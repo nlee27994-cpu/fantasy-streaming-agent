@@ -97,6 +97,14 @@ def render(report: dict, advice: str | None) -> str:
         for a, b in zip(mu["my_remaining"]["days"], mu["opp_remaining"]["days"]):
             out.append(f"| {a['date']} | {a['games']} ({a['counted']}) | {a['points']:.1f} "
                        f"| {b['games']} ({b['counted']}) | {b['points']:.1f} |")
+        for side, label in (("my_remaining", "Your players"), ("opp_remaining", "Their players")):
+            out += ["", f"| {label} | Team | Status | Per game | Games | Counted | Points |",
+                    "|---|---|---|---|---|---|---|"]
+            for r in mu[side].get("players", []):
+                status = "" if r["status"] == "ACTIVE" else r["status"]
+                out.append(f"| {r['name']} | {r['pro_team']} | {status} | {r['per_game']:.1f} "
+                           f"| {r['games']} | {r['counted']} | **{r['points']:.1f}** |")
+            out.append(f"| **Total** | | | | | | **{mu[side]['points']:.1f}** |")
         benched = sorted({n for d in mu["my_remaining"]["days"] for n in d["benched"]})
         if benched:
             out.append(f"\nYour players left out on a full day: {', '.join(benched)}")
